@@ -8,15 +8,11 @@ Name: {{name}}
 Subject: {{subject}}
 Message: {{message}}
 
-Choose category from access, billing, order, technical, other.
 Choose priority from high, medium, low.
-Choose sentiment from positive, neutral, negative.
 Choose responsible_team from access, billing, sales, support.
-Set confidence from 0 to 1.
 
 Write summary and draft_reply in Brazilian Portuguese.
-Map access to responsible_team access, billing to billing, order to sales, and technical to support.
-If the ticket is vague, set category to other and confidence to 0.5 or below.
+Map access-related issues to responsible_team access, billing issues to billing, order questions to sales, and technical issues to support.
 Use high when payment is blocked or the person is angry.
 Use medium for a concrete question.
 Use low for praise or a minor suggestion.
@@ -27,22 +23,16 @@ Use low for praise or a minor suggestion.
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "category",
     "priority",
-    "sentiment",
     "summary",
     "responsible_team",
-    "draft_reply",
-    "confidence"
+    "draft_reply"
   ],
   "properties": {
-    "category": { "enum": ["access", "billing", "order", "technical", "other"] },
     "priority": { "enum": ["high", "medium", "low"] },
-    "sentiment": { "enum": ["positive", "neutral", "negative"] },
     "summary": { "type": "string" },
     "responsible_team": { "enum": ["access", "billing", "sales", "support"] },
-    "draft_reply": { "type": "string" },
-    "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+    "draft_reply": { "type": "string" }
   }
 }
 ```

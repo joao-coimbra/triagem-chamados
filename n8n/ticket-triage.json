@@ -8,7 +8,10 @@
       "name": "Form Trigger",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.3,
-      "position": [240, 400],
+      "position": [
+        240,
+        400
+      ],
       "webhookId": "ticket",
       "parameters": {
         "formTitle": "Abertura de chamado",
@@ -16,10 +19,34 @@
         "path": "ticket",
         "formFields": {
           "values": [
-            { "fieldLabel": "Nome", "fieldName": "name", "fieldType": "text", "requiredField": true, "placeholder": "" },
-            { "fieldLabel": "E-mail", "fieldName": "email", "fieldType": "email", "requiredField": true, "placeholder": "" },
-            { "fieldLabel": "Assunto", "fieldName": "subject", "fieldType": "text", "requiredField": true, "placeholder": "" },
-            { "fieldLabel": "Mensagem", "fieldName": "message", "fieldType": "textarea", "requiredField": true, "placeholder": "" }
+            {
+              "fieldLabel": "Nome",
+              "fieldName": "name",
+              "fieldType": "text",
+              "requiredField": true,
+              "placeholder": ""
+            },
+            {
+              "fieldLabel": "E-mail",
+              "fieldName": "email",
+              "fieldType": "email",
+              "requiredField": true,
+              "placeholder": ""
+            },
+            {
+              "fieldLabel": "Assunto",
+              "fieldName": "subject",
+              "fieldType": "text",
+              "requiredField": true,
+              "placeholder": ""
+            },
+            {
+              "fieldLabel": "Mensagem",
+              "fieldName": "message",
+              "fieldType": "textarea",
+              "requiredField": true,
+              "placeholder": ""
+            }
           ]
         },
         "responseMode": "lastNode",
@@ -33,19 +60,54 @@
       "name": "Normalize",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [460, 400],
+      "position": [
+        460,
+        400
+      ],
       "parameters": {
         "assignments": {
           "assignments": [
-            { "id": "a1", "name": "Protocol", "value": "=SUP-{{ $execution.id }}", "type": "string" },
-            { "id": "a2", "name": "Execution_Id", "value": "={{ $execution.id }}", "type": "string" },
-            { "id": "a3", "name": "name", "value": "={{ $json.name ?? $json['Nome'] }}", "type": "string" },
-            { "id": "a4", "name": "email", "value": "={{ $json.email ?? $json['E-mail'] }}", "type": "string" },
-            { "id": "a5", "name": "subject", "value": "={{ $json.subject ?? $json['Assunto'] }}", "type": "string" },
-            { "id": "a6", "name": "message", "value": "={{ $json.message ?? $json['Mensagem'] }}", "type": "string" }
+            {
+              "id": "a1",
+              "name": "Protocol",
+              "value": "=SUP-{{ $execution.id }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "Execution_Id",
+              "value": "={{ $execution.id }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "name",
+              "value": "={{ $json.name ?? $json['Nome'] }}",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "email",
+              "value": "={{ $json.email ?? $json['E-mail'] }}",
+              "type": "string"
+            },
+            {
+              "id": "a5",
+              "name": "subject",
+              "value": "={{ $json.subject ?? $json['Assunto'] }}",
+              "type": "string"
+            },
+            {
+              "id": "a6",
+              "name": "message",
+              "value": "={{ $json.message ?? $json['Mensagem'] }}",
+              "type": "string"
+            }
           ]
         },
-        "options": { "include": "none" }
+        "options": {
+          "include": "none"
+        }
       }
     },
     {
@@ -53,16 +115,54 @@
       "name": "Required fields",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [680, 400],
+      "position": [
+        680,
+        400
+      ],
       "parameters": {
         "conditions": {
-          "options": { "caseSensitive": true, "typeValidation": "loose" },
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
           "combinator": "and",
           "conditions": [
-            { "id": "c1", "operator": { "type": "string", "operation": "notEmpty" }, "leftValue": "={{ ($json.name || '').trim() }}", "rightValue": "" },
-            { "id": "c2", "operator": { "type": "string", "operation": "notEmpty" }, "leftValue": "={{ ($json.email || '').trim() }}", "rightValue": "" },
-            { "id": "c3", "operator": { "type": "string", "operation": "notEmpty" }, "leftValue": "={{ ($json.subject || '').trim() }}", "rightValue": "" },
-            { "id": "c4", "operator": { "type": "string", "operation": "notEmpty" }, "leftValue": "={{ ($json.message || '').trim() }}", "rightValue": "" }
+            {
+              "id": "c1",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              },
+              "leftValue": "={{ ($json.name || '').trim() }}",
+              "rightValue": ""
+            },
+            {
+              "id": "c2",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              },
+              "leftValue": "={{ ($json.email || '').trim() }}",
+              "rightValue": ""
+            },
+            {
+              "id": "c3",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              },
+              "leftValue": "={{ ($json.subject || '').trim() }}",
+              "rightValue": ""
+            },
+            {
+              "id": "c4",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              },
+              "leftValue": "={{ ($json.message || '').trim() }}",
+              "rightValue": ""
+            }
           ]
         },
         "options": {}
@@ -73,12 +173,23 @@
       "name": "Postgres Incomplete",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
-      "position": [900, 600],
+      "position": [
+        900,
+        600
+      ],
       "parameters": {
         "resource": "database",
         "operation": "insert",
-        "schema": { "__rl": true, "mode": "name", "value": "triage" },
-        "table": { "__rl": true, "mode": "name", "value": "tickets" },
+        "schema": {
+          "__rl": true,
+          "mode": "name",
+          "value": "triage"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "name",
+          "value": "tickets"
+        },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
@@ -94,7 +205,10 @@
         "options": {}
       },
       "credentials": {
-        "postgres": { "id": "POSTGRES_ACCOUNT", "name": "Postgres account" }
+        "postgres": {
+          "id": "POSTGRES_ACCOUNT",
+          "name": "Postgres account"
+        }
       }
     },
     {
@@ -102,7 +216,10 @@
       "name": "Form Ending Incomplete",
       "type": "n8n-nodes-base.form",
       "typeVersion": 1,
-      "position": [1120, 600],
+      "position": [
+        1120,
+        600
+      ],
       "parameters": {
         "operation": "completion",
         "completionTitle": "Chamado incompleto",
@@ -114,11 +231,14 @@
       "name": "Classify",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.7,
-      "position": [900, 200],
+      "position": [
+        900,
+        200
+      ],
       "onError": "continueErrorOutput",
       "parameters": {
         "promptType": "define",
-        "text": "=You are a support triage assistant. Return only JSON that matches the schema.\nRead the ticket below. Do not send the requester email to the model. The email stays in Postgres.\n\nName: {{ $json.name }}\nSubject: {{ $json.subject }}\nMessage: {{ $json.message }}\n\nChoose category from access, billing, order, technical, other.\nChoose priority from high, medium, low.\nChoose sentiment from positive, neutral, negative.\nChoose responsible_team from access, billing, sales, support.\nSet confidence from 0 to 1.\n\nWrite summary and draft_reply in Brazilian Portuguese.\nMap access to responsible_team access, billing to billing, order to sales, and technical to support.\nIf the ticket is vague, set category to other and confidence to 0.5 or below.\nUse high when payment is blocked or the person is angry.\nUse medium for a concrete question.\nUse low for praise or a minor suggestion.",
+        "text": "=You are a support triage assistant. Return only JSON that matches the schema.\nRead the ticket below. Do not send the requester email to the model. The email stays in Postgres.\n\nName: {{ $json.name }}\nSubject: {{ $json.subject }}\nMessage: {{ $json.message }}\n\nChoose priority from high, medium, low.\nChoose responsible_team from access, billing, sales, support.\n\nWrite summary and draft_reply in Brazilian Portuguese.\nMap access-related issues to responsible_team access, billing issues to billing, order questions to sales, and technical issues to support.\nUse high when payment is blocked or the requester is angry.\nUse medium for a concrete question.\nUse low for praise or a minor suggestion.",
         "hasOutputParser": true
       }
     },
@@ -127,13 +247,19 @@
       "name": "Gemini Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.2,
-      "position": [820, 380],
+      "position": [
+        820,
+        380
+      ],
       "parameters": {
         "modelName": "models/gemini-2.5-flash",
         "options": {}
       },
       "credentials": {
-        "googlePalmApi": { "id": "GEMINI_ACCOUNT", "name": "Gemini account" }
+        "googlePalmApi": {
+          "id": "GEMINI_ACCOUNT",
+          "name": "Gemini account"
+        }
       }
     },
     {
@@ -141,10 +267,13 @@
       "name": "Structured Output Parser",
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.2,
-      "position": [980, 380],
+      "position": [
+        980,
+        380
+      ],
       "parameters": {
         "schemaType": "manual",
-        "inputSchema": "{\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"required\": [\"category\", \"priority\", \"sentiment\", \"summary\", \"responsible_team\", \"draft_reply\", \"confidence\"],\n  \"properties\": {\n    \"category\": { \"enum\": [\"access\", \"billing\", \"order\", \"technical\", \"other\"] },\n    \"priority\": { \"enum\": [\"high\", \"medium\", \"low\"] },\n    \"sentiment\": { \"enum\": [\"positive\", \"neutral\", \"negative\"] },\n    \"summary\": { \"type\": \"string\" },\n    \"responsible_team\": { \"enum\": [\"access\", \"billing\", \"sales\", \"support\"] },\n    \"draft_reply\": { \"type\": \"string\" },\n    \"confidence\": { \"type\": \"number\", \"minimum\": 0, \"maximum\": 1 }\n  }\n}"
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"required\": [\n    \"priority\",\n    \"summary\",\n    \"responsible_team\",\n    \"draft_reply\"\n  ],\n  \"properties\": {\n    \"priority\": {\n      \"enum\": [\n        \"high\",\n        \"medium\",\n        \"low\"\n      ]\n    },\n    \"summary\": {\n      \"type\": \"string\"\n    },\n    \"responsible_team\": {\n      \"enum\": [\n        \"access\",\n        \"billing\",\n        \"sales\",\n        \"support\"\n      ]\n    },\n    \"draft_reply\": {\n      \"type\": \"string\"\n    }\n  }\n}"
       }
     },
     {
@@ -152,12 +281,23 @@
       "name": "Postgres Error",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
-      "position": [1120, 100],
+      "position": [
+        1340,
+        100
+      ],
       "parameters": {
         "resource": "database",
         "operation": "insert",
-        "schema": { "__rl": true, "mode": "name", "value": "triage" },
-        "table": { "__rl": true, "mode": "name", "value": "tickets" },
+        "schema": {
+          "__rl": true,
+          "mode": "name",
+          "value": "triage"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "name",
+          "value": "tickets"
+        },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
@@ -174,7 +314,10 @@
         "options": {}
       },
       "credentials": {
-        "postgres": { "id": "POSTGRES_ACCOUNT", "name": "Postgres account" }
+        "postgres": {
+          "id": "POSTGRES_ACCOUNT",
+          "name": "Postgres account"
+        }
       }
     },
     {
@@ -182,7 +325,10 @@
       "name": "Form Ending Error",
       "type": "n8n-nodes-base.form",
       "typeVersion": 1,
-      "position": [1340, 100],
+      "position": [
+        1560,
+        100
+      ],
       "parameters": {
         "operation": "completion",
         "completionTitle": "Chamado registrado para revisão técnica",
@@ -194,14 +340,36 @@
       "name": "Needs review",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [1120, 300],
+      "position": [
+        1780,
+        300
+      ],
       "parameters": {
         "conditions": {
-          "options": { "caseSensitive": true, "typeValidation": "loose" },
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
           "combinator": "or",
           "conditions": [
-            { "id": "r1", "operator": { "type": "number", "operation": "lt" }, "leftValue": "={{ $json.output.confidence }}", "rightValue": 0.6 },
-            { "id": "r2", "operator": { "type": "string", "operation": "equals" }, "leftValue": "={{ $json.output.category }}", "rightValue": "other" }
+            {
+              "id": "r1",
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              },
+              "leftValue": "={{ $json.confidence }}",
+              "rightValue": 0.6
+            },
+            {
+              "id": "r2",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "leftValue": "={{ $json.category }}",
+              "rightValue": "other"
+            }
           ]
         },
         "options": {}
@@ -212,12 +380,23 @@
       "name": "Postgres Manual Review",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
-      "position": [1340, 300],
+      "position": [
+        2000,
+        300
+      ],
       "parameters": {
         "resource": "database",
         "operation": "insert",
-        "schema": { "__rl": true, "mode": "name", "value": "triage" },
-        "table": { "__rl": true, "mode": "name", "value": "tickets" },
+        "schema": {
+          "__rl": true,
+          "mode": "name",
+          "value": "triage"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "name",
+          "value": "tickets"
+        },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
@@ -227,20 +406,23 @@
             "email": "={{ $('Normalize').item.json.email }}",
             "subject": "={{ $('Normalize').item.json.subject }}",
             "message": "={{ $('Normalize').item.json.message }}",
-            "category": "={{ $json.output.category }}",
-            "priority": "={{ $json.output.priority }}",
-            "sentiment": "={{ $json.output.sentiment }}",
-            "summary": "={{ $json.output.summary }}",
-            "responsible_team": "={{ $json.output.responsible_team }}",
-            "draft_reply": "={{ $json.output.draft_reply }}",
-            "confidence": "={{ $json.output.confidence }}",
+            "category": "={{ $json.category }}",
+            "priority": "={{ $json.priority }}",
+            "sentiment": "={{ $json.sentiment }}",
+            "summary": "={{ $json.summary }}",
+            "responsible_team": "={{ $json.responsible_team }}",
+            "draft_reply": "={{ $json.draft_reply }}",
+            "confidence": "={{ $json.confidence }}",
             "status": "Manual_Review"
           }
         },
         "options": {}
       },
       "credentials": {
-        "postgres": { "id": "POSTGRES_ACCOUNT", "name": "Postgres account" }
+        "postgres": {
+          "id": "POSTGRES_ACCOUNT",
+          "name": "Postgres account"
+        }
       }
     },
     {
@@ -248,7 +430,10 @@
       "name": "Form Ending Review",
       "type": "n8n-nodes-base.form",
       "typeVersion": 1,
-      "position": [1560, 300],
+      "position": [
+        2220,
+        300
+      ],
       "parameters": {
         "operation": "completion",
         "completionTitle": "Chamado em revisão manual",
@@ -260,17 +445,31 @@
       "name": "Route priority",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
-      "position": [1340, 500],
+      "position": [
+        2000,
+        500
+      ],
       "parameters": {
         "mode": "rules",
         "rules": {
           "values": [
             {
               "conditions": {
-                "options": { "caseSensitive": true, "typeValidation": "strict" },
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
                 "combinator": "and",
                 "conditions": [
-                  { "id": "sw1", "operator": { "type": "string", "operation": "equals" }, "leftValue": "={{ $json.output.priority }}", "rightValue": "high" }
+                  {
+                    "id": "sw1",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $json.priority }}",
+                    "rightValue": "high"
+                  }
                 ]
               },
               "renameOutput": true,
@@ -278,10 +477,21 @@
             },
             {
               "conditions": {
-                "options": { "caseSensitive": true, "typeValidation": "strict" },
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
                 "combinator": "and",
                 "conditions": [
-                  { "id": "sw2", "operator": { "type": "string", "operation": "equals" }, "leftValue": "={{ $json.output.priority }}", "rightValue": "medium" }
+                  {
+                    "id": "sw2",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $json.priority }}",
+                    "rightValue": "medium"
+                  }
                 ]
               },
               "renameOutput": true,
@@ -289,10 +499,21 @@
             },
             {
               "conditions": {
-                "options": { "caseSensitive": true, "typeValidation": "strict" },
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
                 "combinator": "and",
                 "conditions": [
-                  { "id": "sw3", "operator": { "type": "string", "operation": "equals" }, "leftValue": "={{ $json.output.priority }}", "rightValue": "low" }
+                  {
+                    "id": "sw3",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $json.priority }}",
+                    "rightValue": "low"
+                  }
                 ]
               },
               "renameOutput": true,
@@ -308,12 +529,23 @@
       "name": "Postgres Urgent",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
-      "position": [1560, 400],
+      "position": [
+        2220,
+        400
+      ],
       "parameters": {
         "resource": "database",
         "operation": "insert",
-        "schema": { "__rl": true, "mode": "name", "value": "triage" },
-        "table": { "__rl": true, "mode": "name", "value": "tickets" },
+        "schema": {
+          "__rl": true,
+          "mode": "name",
+          "value": "triage"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "name",
+          "value": "tickets"
+        },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
@@ -323,20 +555,23 @@
             "email": "={{ $('Normalize').item.json.email }}",
             "subject": "={{ $('Normalize').item.json.subject }}",
             "message": "={{ $('Normalize').item.json.message }}",
-            "category": "={{ $('Classify').item.json.output.category }}",
-            "priority": "={{ $('Classify').item.json.output.priority }}",
-            "sentiment": "={{ $('Classify').item.json.output.sentiment }}",
-            "summary": "={{ $('Classify').item.json.output.summary }}",
-            "responsible_team": "={{ $('Classify').item.json.output.responsible_team }}",
-            "draft_reply": "={{ $('Classify').item.json.output.draft_reply }}",
-            "confidence": "={{ $('Classify').item.json.output.confidence }}",
+            "category": "={{ $json.category }}",
+            "priority": "={{ $json.priority }}",
+            "sentiment": "={{ $json.sentiment }}",
+            "summary": "={{ $json.summary }}",
+            "responsible_team": "={{ $json.responsible_team }}",
+            "draft_reply": "={{ $json.draft_reply }}",
+            "confidence": "={{ $json.confidence }}",
             "status": "Urgent"
           }
         },
         "options": {}
       },
       "credentials": {
-        "postgres": { "id": "POSTGRES_ACCOUNT", "name": "Postgres account" }
+        "postgres": {
+          "id": "POSTGRES_ACCOUNT",
+          "name": "Postgres account"
+        }
       }
     },
     {
@@ -344,19 +579,29 @@
       "name": "Slack Urgent",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
-      "position": [1780, 400],
+      "position": [
+        2440,
+        400
+      ],
       "parameters": {
         "authentication": "accessToken",
         "resource": "message",
         "operation": "post",
         "select": "channel",
-        "channelId": { "__rl": true, "mode": "name", "value": "={{ $env.SLACK_CHANNEL }}" },
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $env.SLACK_CHANNEL }}"
+        },
         "messageType": "text",
-        "text": "=URGENT - Protocolo: {{ $('Normalize').item.json.Protocol }} - Prioridade: {{ $('Classify').item.json.output.priority }} - Time (responsible_team): {{ $('Classify').item.json.output.responsible_team }} - Resumo: {{ $('Classify').item.json.output.summary }} - Execution ID: {{ $('Normalize').item.json.Execution_Id }}",
+        "text": "=URGENT - Protocolo: {{ $('Normalize').item.json.Protocol }} - Prioridade: {{ $json.priority }} - Time (responsible_team): {{ $json.responsible_team }} - Resumo: {{ $json.summary }} - Execution ID: {{ $('Normalize').item.json.Execution_Id }}",
         "otherOptions": {}
       },
       "credentials": {
-        "slackApi": { "id": "SLACK_ACCOUNT", "name": "Slack account" }
+        "slackApi": {
+          "id": "SLACK_ACCOUNT",
+          "name": "Slack account"
+        }
       }
     },
     {
@@ -364,7 +609,10 @@
       "name": "Form Ending Urgent",
       "type": "n8n-nodes-base.form",
       "typeVersion": 1,
-      "position": [2000, 400],
+      "position": [
+        2660,
+        400
+      ],
       "parameters": {
         "operation": "completion",
         "completionTitle": "Chamado urgente registrado",
@@ -376,12 +624,23 @@
       "name": "Postgres Routed",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
-      "position": [1560, 500],
+      "position": [
+        2220,
+        500
+      ],
       "parameters": {
         "resource": "database",
         "operation": "insert",
-        "schema": { "__rl": true, "mode": "name", "value": "triage" },
-        "table": { "__rl": true, "mode": "name", "value": "tickets" },
+        "schema": {
+          "__rl": true,
+          "mode": "name",
+          "value": "triage"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "name",
+          "value": "tickets"
+        },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
@@ -391,20 +650,23 @@
             "email": "={{ $('Normalize').item.json.email }}",
             "subject": "={{ $('Normalize').item.json.subject }}",
             "message": "={{ $('Normalize').item.json.message }}",
-            "category": "={{ $('Classify').item.json.output.category }}",
-            "priority": "={{ $('Classify').item.json.output.priority }}",
-            "sentiment": "={{ $('Classify').item.json.output.sentiment }}",
-            "summary": "={{ $('Classify').item.json.output.summary }}",
-            "responsible_team": "={{ $('Classify').item.json.output.responsible_team }}",
-            "draft_reply": "={{ $('Classify').item.json.output.draft_reply }}",
-            "confidence": "={{ $('Classify').item.json.output.confidence }}",
+            "category": "={{ $json.category }}",
+            "priority": "={{ $json.priority }}",
+            "sentiment": "={{ $json.sentiment }}",
+            "summary": "={{ $json.summary }}",
+            "responsible_team": "={{ $json.responsible_team }}",
+            "draft_reply": "={{ $json.draft_reply }}",
+            "confidence": "={{ $json.confidence }}",
             "status": "Routed"
           }
         },
         "options": {}
       },
       "credentials": {
-        "postgres": { "id": "POSTGRES_ACCOUNT", "name": "Postgres account" }
+        "postgres": {
+          "id": "POSTGRES_ACCOUNT",
+          "name": "Postgres account"
+        }
       }
     },
     {
@@ -412,19 +674,29 @@
       "name": "Slack Routed",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
-      "position": [1780, 500],
+      "position": [
+        2440,
+        500
+      ],
       "parameters": {
         "authentication": "accessToken",
         "resource": "message",
         "operation": "post",
         "select": "channel",
-        "channelId": { "__rl": true, "mode": "name", "value": "={{ $env.SLACK_CHANNEL }}" },
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $env.SLACK_CHANNEL }}"
+        },
         "messageType": "text",
-        "text": "=Novo chamado para o time responsible_team={{ $('Classify').item.json.output.responsible_team }} - Protocolo: {{ $('Normalize').item.json.Protocol }} - Prioridade: {{ $('Classify').item.json.output.priority }} - Resumo: {{ $('Classify').item.json.output.summary }} - Execution ID: {{ $('Normalize').item.json.Execution_Id }}",
+        "text": "=Novo chamado para o time responsible_team={{ $json.responsible_team }} - Protocolo: {{ $('Normalize').item.json.Protocol }} - Prioridade: {{ $json.priority }} - Resumo: {{ $json.summary }} - Execution ID: {{ $('Normalize').item.json.Execution_Id }}",
         "otherOptions": {}
       },
       "credentials": {
-        "slackApi": { "id": "SLACK_ACCOUNT", "name": "Slack account" }
+        "slackApi": {
+          "id": "SLACK_ACCOUNT",
+          "name": "Slack account"
+        }
       }
     },
     {
@@ -432,7 +704,10 @@
       "name": "Form Ending Routed",
       "type": "n8n-nodes-base.form",
       "typeVersion": 1,
-      "position": [2000, 500],
+      "position": [
+        2660,
+        500
+      ],
       "parameters": {
         "operation": "completion",
         "completionTitle": "Chamado encaminhado",
@@ -444,12 +719,23 @@
       "name": "Postgres Queued",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
-      "position": [1560, 600],
+      "position": [
+        2220,
+        600
+      ],
       "parameters": {
         "resource": "database",
         "operation": "insert",
-        "schema": { "__rl": true, "mode": "name", "value": "triage" },
-        "table": { "__rl": true, "mode": "name", "value": "tickets" },
+        "schema": {
+          "__rl": true,
+          "mode": "name",
+          "value": "triage"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "name",
+          "value": "tickets"
+        },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
@@ -459,20 +745,23 @@
             "email": "={{ $('Normalize').item.json.email }}",
             "subject": "={{ $('Normalize').item.json.subject }}",
             "message": "={{ $('Normalize').item.json.message }}",
-            "category": "={{ $('Classify').item.json.output.category }}",
-            "priority": "={{ $('Classify').item.json.output.priority }}",
-            "sentiment": "={{ $('Classify').item.json.output.sentiment }}",
-            "summary": "={{ $('Classify').item.json.output.summary }}",
-            "responsible_team": "={{ $('Classify').item.json.output.responsible_team }}",
-            "draft_reply": "={{ $('Classify').item.json.output.draft_reply }}",
-            "confidence": "={{ $('Classify').item.json.output.confidence }}",
+            "category": "={{ $json.category }}",
+            "priority": "={{ $json.priority }}",
+            "sentiment": "={{ $json.sentiment }}",
+            "summary": "={{ $json.summary }}",
+            "responsible_team": "={{ $json.responsible_team }}",
+            "draft_reply": "={{ $json.draft_reply }}",
+            "confidence": "={{ $json.confidence }}",
             "status": "Queued"
           }
         },
         "options": {}
       },
       "credentials": {
-        "postgres": { "id": "POSTGRES_ACCOUNT", "name": "Postgres account" }
+        "postgres": {
+          "id": "POSTGRES_ACCOUNT",
+          "name": "Postgres account"
+        }
       }
     },
     {
@@ -480,98 +769,618 @@
       "name": "Form Ending Queued",
       "type": "n8n-nodes-base.form",
       "typeVersion": 1,
-      "position": [1780, 600],
+      "position": [
+        2440,
+        600
+      ],
       "parameters": {
         "operation": "completion",
         "completionTitle": "Chamado registrado na fila",
         "completionMessage": "=Protocolo: {{ $('Normalize').item.json.Protocol }} - Status: Queued"
+      }
+    },
+    {
+      "id": "node-sentiment-analysis",
+      "name": "Sentiment Analysis",
+      "type": "@n8n/n8n-nodes-langchain.sentimentAnalysis",
+      "typeVersion": 1.1,
+      "position": [
+        900,
+        360
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "inputText": "={{ [$json.subject, $json.message].filter(Boolean).join('\\n\\n') }}",
+        "options": {
+          "includeDetailedResults": true
+        }
+      }
+    },
+    {
+      "id": "node-gemini-chat-sentiment",
+      "name": "Gemini Chat Model Sentiment",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        820,
+        560
+      ],
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {}
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "GEMINI_ACCOUNT",
+          "name": "Gemini account"
+        }
+      }
+    },
+    {
+      "id": "node-text-classifier",
+      "name": "Text Classifier",
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        900,
+        520
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "inputText": "={{ [$json.subject, $json.message].filter(Boolean).join('\\n\\n') }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "access",
+              "description": "Login, password, account unlock, permissions, or access issues."
+            },
+            {
+              "category": "billing",
+              "description": "Charges, invoices, payment failures, refunds, or billing issues."
+            },
+            {
+              "category": "order",
+              "description": "Order status, purchase flow, delivery, exchange, or sales-related requests."
+            },
+            {
+              "category": "technical",
+              "description": "Bugs, crashes, integrations, errors, or product technical issues."
+            }
+          ]
+        },
+        "options": {
+          "fallback": "other",
+          "includeConfidenceScores": true
+        }
+      }
+    },
+    {
+      "id": "node-gemini-chat-classifier",
+      "name": "Gemini Chat Model Classifier",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        820,
+        720
+      ],
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {}
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "GEMINI_ACCOUNT",
+          "name": "Gemini account"
+        }
+      }
+    },
+    {
+      "id": "node-normalize-chain-output",
+      "name": "Normalize Chain Output",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        180
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "co1",
+              "name": "priority",
+              "value": "={{ $json.output.priority }}",
+              "type": "string"
+            },
+            {
+              "id": "co2",
+              "name": "summary",
+              "value": "={{ $json.output.summary }}",
+              "type": "string"
+            },
+            {
+              "id": "co3",
+              "name": "responsible_team",
+              "value": "={{ $json.output.responsible_team }}",
+              "type": "string"
+            },
+            {
+              "id": "co4",
+              "name": "draft_reply",
+              "value": "={{ $json.output.draft_reply }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "include": "none"
+        }
+      }
+    },
+    {
+      "id": "node-normalize-sentiment",
+      "name": "Normalize Sentiment",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        360
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ns1",
+              "name": "sentiment",
+              "value": "={{ ($json.sentimentAnalysis.category || '').toLowerCase() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "include": "none"
+        }
+      }
+    },
+    {
+      "id": "node-normalize-category",
+      "name": "Normalize Category",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        540
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "nc1",
+              "name": "category",
+              "value": "={{ (($json.classification.category || '') === 'Other' ? 'other' : ($json.classification.category || '')).toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "nc2",
+              "name": "confidence",
+              "value": "={{ $json.classification.confidence ?? null }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {
+          "include": "none"
+        }
+      }
+    },
+    {
+      "id": "node-merge-classification",
+      "name": "Merge Classification",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1340,
+        450
+      ],
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "numberInputs": 2,
+        "options": {}
+      }
+    },
+    {
+      "id": "node-merge-triage",
+      "name": "Merge Triage",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1560,
+        300
+      ],
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "numberInputs": 2,
+        "options": {}
       }
     }
   ],
   "connections": {
     "Form Trigger": {
       "main": [
-        [{ "node": "Normalize", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Normalize": {
       "main": [
-        [{ "node": "Required fields", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Required fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Required fields": {
       "main": [
-        [{ "node": "Classify", "type": "main", "index": 0 }],
-        [{ "node": "Postgres Incomplete", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Classify",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Sentiment Analysis",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Text Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Postgres Incomplete",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Postgres Incomplete": {
       "main": [
-        [{ "node": "Form Ending Incomplete", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Form Ending Incomplete",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Classify": {
       "main": [
-        [{ "node": "Needs review", "type": "main", "index": 0 }],
-        [{ "node": "Postgres Error", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Normalize Chain Output",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Postgres Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Gemini Chat Model": {
       "ai_languageModel": [
-        [{ "node": "Classify", "type": "ai_languageModel", "index": 0 }]
+        [
+          {
+            "node": "Classify",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
       ]
     },
     "Structured Output Parser": {
       "ai_outputParser": [
-        [{ "node": "Classify", "type": "ai_outputParser", "index": 0 }]
+        [
+          {
+            "node": "Classify",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sentiment Analysis": {
+      "main": [
+        [
+          {
+            "node": "Normalize Sentiment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normalize Sentiment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normalize Sentiment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Postgres Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Chat Model Sentiment": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Sentiment Analysis",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Classifier": {
+      "main": [
+        [
+          {
+            "node": "Normalize Category",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normalize Category",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normalize Category",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normalize Category",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normalize Category",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Postgres Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Chat Model Classifier": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Chain Output": {
+      "main": [
+        [
+          {
+            "node": "Merge Triage",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Normalize Sentiment": {
+      "main": [
+        [
+          {
+            "node": "Merge Classification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Category": {
+      "main": [
+        [
+          {
+            "node": "Merge Classification",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Classification": {
+      "main": [
+        [
+          {
+            "node": "Merge Triage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Triage": {
+      "main": [
+        [
+          {
+            "node": "Needs review",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Postgres Error": {
       "main": [
-        [{ "node": "Form Ending Error", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Form Ending Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Needs review": {
       "main": [
-        [{ "node": "Postgres Manual Review", "type": "main", "index": 0 }],
-        [{ "node": "Route priority", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Postgres Manual Review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Route priority",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Postgres Manual Review": {
       "main": [
-        [{ "node": "Form Ending Review", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Form Ending Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Route priority": {
       "main": [
-        [{ "node": "Postgres Urgent", "type": "main", "index": 0 }],
-        [{ "node": "Postgres Routed", "type": "main", "index": 0 }],
-        [{ "node": "Postgres Queued", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Postgres Urgent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Postgres Routed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Postgres Queued",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Postgres Urgent": {
       "main": [
-        [{ "node": "Slack Urgent", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Slack Urgent",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Slack Urgent": {
       "main": [
-        [{ "node": "Form Ending Urgent", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Form Ending Urgent",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Postgres Routed": {
       "main": [
-        [{ "node": "Slack Routed", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Slack Routed",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Slack Routed": {
       "main": [
-        [{ "node": "Form Ending Routed", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Form Ending Routed",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Postgres Queued": {
       "main": [
-        [{ "node": "Form Ending Queued", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Form Ending Queued",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },

@@ -119,25 +119,28 @@ if (fs.existsSync("configs/form.md")) {
 if (fs.existsSync("configs/triage-prompt.md")) {
   const prompt = read("configs/triage-prompt.md");
   for (const token of [
-    "access",
-    "billing",
-    "order",
-    "technical",
-    "other",
     "high",
     "medium",
     "low",
-    "positive",
-    "neutral",
-    "negative",
+    "priority",
+    "summary",
     "sales",
     "support",
+    "responsible_team",
     "draft_reply",
-    "confidence",
     "Do not send the requester email",
     "The email stays in Postgres.",
   ]) {
     if (!prompt.includes(token)) fail(`prompt missing ${token}`);
+  }
+  for (const forbidden of [
+    "Choose category from",
+    "Choose sentiment from",
+    "Set confidence from 0 to 1",
+    "\"category\"",
+    "\"sentiment\"",
+  ]) {
+    if (prompt.includes(forbidden)) fail(`prompt must not contain ${forbidden}`);
   }
 }
 
@@ -194,10 +197,13 @@ assertWorkflowContains(
     "n8n-nodes-base.formTrigger",
     "n8n-nodes-base.if",
     "n8n-nodes-base.switch",
+    "n8n-nodes-base.merge",
     "n8n-nodes-base.postgres",
     "n8n-nodes-base.slack",
     "n8n-nodes-base.form",
     "@n8n/n8n-nodes-langchain.chainLlm",
+    "@n8n/n8n-nodes-langchain.sentimentAnalysis",
+    "@n8n/n8n-nodes-langchain.textClassifier",
     "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
     "@n8n/n8n-nodes-langchain.outputParserStructured",
     "models/gemini-2.5-flash",
@@ -275,6 +281,33 @@ if (triage) {
     if (node.parameters?.schema?.value !== "triage") fail(`${nodeName} schema must be triage`);
     if (node.parameters?.table?.value !== "tickets") fail(`${nodeName} table must be tickets`);
     if (node.credentials?.postgres?.name !== "Postgres account") fail(`${nodeName} credential must be Postgres account`);
+  }
+
+  const sentimentNode = getNode(triage, "Sentiment Analysis");
+  if (!sentimentNode) {
+    fail("ticket-triage missing Sentiment Analysis");
+  } else {
+    if (sentimentNode.type !== "@n8n/n8n-nodes-langchain.sentimentAnalysis") fail("Sentiment Analysis must use the sentimentAnalysis node");
+    if (sentimentNode.parameters?.options?.includeDetailedResults !== true) fail("Sentiment Analysis must include detailed results");
+  }
+
+  const classifierNode = getNode(triage, "Text Classifier");
+  if (!classifierNode) {
+    fail("ticket-triage missing Text Classifier");
+  } else {
+    if (classifierNode.type !== "@n8n/n8n-nodes-langchain.textClassifier") fail("Text Classifier must use the textClassifier node");
+    if (classifierNode.parameters?.options?.fallback !== "other") fail('Text Classifier fallback must be "other"');
+    if (classifierNode.parameters?.options?.includeConfidenceScores !== true) fail("Text Classifier must include confidence scores");
+  }
+
+  const classifyNode = getNode(triage, "Classify");
+  if (!classifyNode) {
+    fail("ticket-triage missing Classify");
+  } else {
+    const text = classifyNode.parameters?.text || "";
+    for (const forbidden of ["Choose category from", "Choose sentiment from", "Set confidence from 0 to 1"]) {
+      if (text.includes(forbidden)) fail(`Classify must not contain ${forbidden}`);
+    }
   }
 }
 
