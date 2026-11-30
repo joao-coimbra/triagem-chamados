@@ -20,10 +20,15 @@
       "parameters": {
         "method": "POST",
         "url": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"text\": \"Workflow falhou - Workflow: {{ $json.workflow.name }} - Execucao: {{ $json.execution.id }} - Erro: {{ $json.execution.error.message || $json.execution.error }}\"\n}",
+        "jsonBody": "={{ ({ text: 'Falha no workflow ' + $json.workflow.name + ' - execution: ' + $json.execution.id + ' - error: ' + (($json.execution && $json.execution.error && ($json.execution.error.message || $json.execution.error)) || 'unknown') }) }}",
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": { "id": "SLACK_WEBHOOK", "name": "Slack webhook" }
       }
     }
   ],

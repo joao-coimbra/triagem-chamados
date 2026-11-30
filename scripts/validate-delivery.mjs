@@ -142,6 +142,89 @@ assertWorkflow("n8n/error-handler.json", [
   "n8n-nodes-base.httpRequest",
 ]);
 
+function parseWorkflow(path) {
+  if (!fs.existsSync(path)) return null;
+  try {
+    return JSON.parse(read(path));
+  } catch {
+    return null;
+  }
+}
+
+const triage = parseWorkflow("n8n/ticket-triage.json");
+if (triage) {
+  const formTrigger = (triage.nodes || []).find(
+    (n) => n.type === "n8n-nodes-base.formTrigger",
+  );
+  if (!formTrigger) {
+    fail("ticket-triage missing Form Trigger node");
+  } else {
+    const values = formTrigger.parameters?.formFields?.values || [];
+    const expectedFields = [
+      { fieldName: "name", fieldLabel: "Nome" },
+      { fieldName: "email", fieldLabel: "E-mail" },
+      { fieldName: "subject", fieldLabel: "Assunto" },
+      { fieldName: "message", fieldLabel: "Mensagem" },
+    ];
+    for (const { fieldName, fieldLabel } of expectedFields) {
+      const match = values.find((v) => v.fieldName === fieldName);
+      if (!match) {
+        fail(`form trigger missing fieldName ${fieldName}`);
+      } else if (match.fieldLabel !== fieldLabel) {
+        fail(`form trigger ${fieldName} label must be ${fieldLabel}`);
+      }
+    }
+  }
+}
+
+function auditSlackHttp(workflow, { label, required }) {
+  if (!workflow) return;
+  const httpNodes = (workflow.nodes || []).filter(
+    (n) => n.type === "n8n-nodes-base.httpRequest",
+  );
+  for (const node of httpNodes) {
+    const credName = node.credentials?.httpHeaderAuth?.name;
+    if (credName !== "Slack webhook") {
+      fail(
+        `${label} http node ${node.name} must use credential "Slack webhook"`,
+      );
+    }
+    const body = node.parameters?.jsonBody || "";
+    if (body.includes("Email")) {
+      fail(`${label} http node ${node.name} body must not include Email`);
+    }
+    if (body.includes("Normalize').item.json.message")) {
+      fail(
+        `${label} http node ${node.name} body must not include the form message field`,
+      );
+    }
+    const needles = required[node.name];
+    if (needles) {
+      for (const needle of needles) {
+        if (!body.includes(needle)) {
+          fail(`${label} http node ${node.name} body missing ${needle}`);
+        }
+      }
+    }
+  }
+}
+
+auditSlackHttp(triage, {
+  label: "ticket-triage",
+  required: {
+    "Slack Urgent": ["URGENT", "responsible_team", "https://airtable.com/"],
+    "Slack Routed": ["responsible_team", "https://airtable.com/"],
+  },
+});
+
+const handler = parseWorkflow("n8n/error-handler.json");
+auditSlackHttp(handler, {
+  label: "error-handler",
+  required: {
+    "Slack Error": ["workflow", "execution", "error"],
+  },
+});
+
 if (errors.length) {
   console.error(errors.join("\n"));
   process.exit(1);

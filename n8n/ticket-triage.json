@@ -7,7 +7,7 @@
       "id": "node-form-trigger",
       "name": "Form Trigger",
       "type": "n8n-nodes-base.formTrigger",
-      "typeVersion": 2.2,
+      "typeVersion": 2.3,
       "position": [240, 400],
       "webhookId": "chamado",
       "parameters": {
@@ -16,10 +16,10 @@
         "path": "chamado",
         "formFields": {
           "values": [
-            { "fieldLabel": "Nome", "fieldType": "text", "requiredField": true, "placeholder": "" },
-            { "fieldLabel": "E-mail", "fieldType": "email", "requiredField": true, "placeholder": "" },
-            { "fieldLabel": "Assunto", "fieldType": "text", "requiredField": true, "placeholder": "" },
-            { "fieldLabel": "Mensagem", "fieldType": "textarea", "requiredField": true, "placeholder": "" }
+            { "fieldLabel": "Nome", "fieldName": "name", "fieldType": "text", "requiredField": true, "placeholder": "" },
+            { "fieldLabel": "E-mail", "fieldName": "email", "fieldType": "email", "requiredField": true, "placeholder": "" },
+            { "fieldLabel": "Assunto", "fieldName": "subject", "fieldType": "text", "requiredField": true, "placeholder": "" },
+            { "fieldLabel": "Mensagem", "fieldName": "message", "fieldType": "textarea", "requiredField": true, "placeholder": "" }
           ]
         },
         "responseMode": "responseNode",
@@ -39,10 +39,10 @@
           "assignments": [
             { "id": "a1", "name": "Protocol", "value": "=SUP-{{ $execution.id }}", "type": "string" },
             { "id": "a2", "name": "Execution_Id", "value": "={{ $execution.id }}", "type": "string" },
-            { "id": "a3", "name": "name", "value": "={{ $json['Nome'] }}", "type": "string" },
-            { "id": "a4", "name": "email", "value": "={{ $json['E-mail'] }}", "type": "string" },
-            { "id": "a5", "name": "subject", "value": "={{ $json['Assunto'] }}", "type": "string" },
-            { "id": "a6", "name": "message", "value": "={{ $json['Mensagem'] }}", "type": "string" }
+            { "id": "a3", "name": "name", "value": "={{ $json.name }}", "type": "string" },
+            { "id": "a4", "name": "email", "value": "={{ $json.email }}", "type": "string" },
+            { "id": "a5", "name": "subject", "value": "={{ $json.subject }}", "type": "string" },
+            { "id": "a6", "name": "message", "value": "={{ $json.message }}", "type": "string" }
           ]
         },
         "options": { "include": "none" }
@@ -348,10 +348,15 @@
       "parameters": {
         "method": "POST",
         "url": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"text\": \"URGENT - Protocolo: {{ $('Normalize').item.json.Protocol }} - Prioridade: {{ $('Classify').item.json.output.priority }} - Time: {{ $('Classify').item.json.output.responsible_team }} - Resumo: {{ $('Classify').item.json.output.summary }} - Ticket: https://airtable.com/{{ $env.AIRTABLE_BASE_ID }}/{{ $env.AIRTABLE_TABLE_ID }}/{{ $('Airtable Urgent').item.json.id }}\"\n}",
+        "jsonBody": "={{ ({ text: 'URGENT - Protocolo: ' + $('Normalize').item.json.Protocol + ' - Prioridade: ' + $('Classify').item.json.output.priority + ' - Time: ' + $('Classify').item.json.output.responsible_team + ' - Resumo: ' + $('Classify').item.json.output.summary + ' - Ticket: https://airtable.com/' + $env.AIRTABLE_BASE_ID + '/' + $env.AIRTABLE_TABLE_ID + '/' + $('Airtable Urgent').item.json.id }) }}",
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": { "id": "SLACK_WEBHOOK", "name": "Slack webhook" }
       }
     },
     {
@@ -411,10 +416,15 @@
       "parameters": {
         "method": "POST",
         "url": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"text\": \"Novo chamado para time {{ $('Classify').item.json.output.responsible_team }} - Protocolo: {{ $('Normalize').item.json.Protocol }} - Prioridade: {{ $('Classify').item.json.output.priority }} - Resumo: {{ $('Classify').item.json.output.summary }} - Ticket: https://airtable.com/{{ $env.AIRTABLE_BASE_ID }}/{{ $env.AIRTABLE_TABLE_ID }}/{{ $('Airtable Routed').item.json.id }}\"\n}",
+        "jsonBody": "={{ ({ text: 'Novo chamado para time ' + $('Classify').item.json.output.responsible_team + ' - Protocolo: ' + $('Normalize').item.json.Protocol + ' - Prioridade: ' + $('Classify').item.json.output.priority + ' - Resumo: ' + $('Classify').item.json.output.summary + ' - Ticket: https://airtable.com/' + $env.AIRTABLE_BASE_ID + '/' + $env.AIRTABLE_TABLE_ID + '/' + $('Airtable Routed').item.json.id }) }}",
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": { "id": "SLACK_WEBHOOK", "name": "Slack webhook" }
       }
     },
     {
