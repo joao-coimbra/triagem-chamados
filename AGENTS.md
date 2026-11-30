@@ -1,0 +1,17 @@
+## Learned User Preferences
+
+- Build this module as a portfolio piece: keep tools free when they stay reliable, and use a paid LLM with a small spend cap for the graded demo. Free Gemini API quotas caused problems in the previous module; do not depend on a free LLM quota for the presentation. The Google AI Plus student plan covers the Gemini app, not Gemini API credits for n8n.
+- During construction, test the model step on the free Gemini chat model. Use OpenAI `gpt-5-mini` for screenshots, the exported workflow, and the live presentation. Keep the chain, prompt, and parser fixed; only the chat-model sub-node and credential change.
+- Keep code parameters, JSON keys, enums, and Airtable field names in English. Requester-facing prose (`summary`, `draft_reply`) and the project write-up stay in Portuguese.
+- README is the how-to-run guide, modeled on `joao-coimbra/triagem-candidaturas-rh`. Academic narrative and the decision log (context, discarded alternative, and why) live under `docs/`, not in the README.
+- Prefers Airtable on the free plan as the database. n8n orchestrates; Airtable automations and Airtable AI stay out.
+- Lock the tool stack, nodes, and error paths with explicit options before implementation.
+
+## Learned Workspace Facts
+
+- This repo is the UniFECAF postgraduate module Automação de Processos e Workflows. Graded pieces: a theoretical document, an n8n workflow plus README, and a video of at most 4 minutes. The process is intelligent support-ticket triage.
+- Approved AI step: one Basic LLM Chain with a Structured Output Parser, not the AI Agent node. The presentation model is the OpenAI Chat Model `gpt-5-mini`.
+- Approved JSON contract: `category` (`access`, `billing`, `order`, `technical`, `other`), `priority` (`high`, `medium`, `low`), `sentiment` (`positive`, `neutral`, `negative`), `summary`, `responsible_team` (`access`, `billing`, `sales`, `support`), `draft_reply`, and `confidence` (0–1). Airtable uses the same names in Pascal_Snake.
+- Routing: incomplete input stops before the model and records `Incomplete`. `confidence` below 0.6 or `category` `other` records `Manual_Review` and does not alert a team. `high` alerts the urgent channel and records `Urgent`. `medium` alerts `responsible_team` and records `Routed`. `low` only records `Queued`.
+- Intake is the n8n Form Trigger at `/form/chamado`. Team notification is one Slack incoming webhook. Discord and email already appeared in other modules, so this one uses Slack. No workflow files are in the repo yet.
+- Doc layout to mirror the previous module: `docs/parte-teorica.html`, `docs/decisoes-stack.md`, schemas and prompts in `configs/`, exported workflow in `n8n/` with `SETUP-WORKFLOW.md`, secrets only in `.env.example`.

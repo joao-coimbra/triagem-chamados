@@ -1,0 +1,239 @@
+# Triagem de chamados — desenho
+
+Automação de suporte no n8n para o módulo Automação de Processos e Workflows. O workflow recebe um chamado, classifica com um LLM, grava no Airtable e avisa o time no Slack quando a prioridade pede ação.
+
+## Objetivo
+
+Entregar um case de portfólio com execução estável na apresentação.
+
+- Documento teórico.
+- Workflow funcional no n8n e `README.md`.
+- Vídeo de até 4 minutos, publicado fora do repositório.
+
+## Stack
+
+| Papel | Ferramenta |
+|---|---|
+| Entrada | Formulário nativo do n8n |
+| Orquestração | n8n self-hosted com Docker Compose, em `http://localhost:5678` |
+| Persistência | Airtable, plano Free, base `Support Triage`, tabela `Tickets` |
+| IA na construção | Google Gemini Chat Model, faixa gratuita do AI Studio |
+| IA na entrega | OpenAI Chat Model, modelo `gpt-5-mini` |
+| Aviso interno | Slack, incoming webhook, um canal |
+| Erro fora dos ramos | Workflow separado com Error Trigger |
+
+O Google AI Plus não paga a Gemini API usada pelo n8n. A construção usa a chave gratuita do AI Studio, em poucas execuções. Prints, JSON exportado e apresentação usam a credencial da OpenAI. O teto de gasto da OpenAI fica em US$ 5 no painel de billing.
+
+## Fora deste projeto
+
+Agente com ferramentas, memória de conversa, base vetorial, automação interna do Airtable, Gmail, Tally, Discord, túnel e o roteiro do vídeo dentro do repositório.
+
+## Formulário
+
+Caminho: `/form/chamado`. Autenticação: nenhuma. Resposta: quando o workflow termina.
+
+Rótulos em português. Nomes de campo em inglês.
+
+| Label | Field name | Tipo | Obrigatório |
+|---|---|---|---|
+| Nome | `name` | texto | sim |
+| E-mail | `email` | e-mail | sim |
+| Assunto | `subject` | texto | sim |
+| Mensagem | `message` | textarea | sim |
+
+Título: `Abertura de chamado`. Descrição: `Descreva o problema. A triagem classifica e encaminha sozinha.` Botão: `Enviar chamado`. Visual padrão do n8n, com o rodapé de atribuição visível.
+
+Cada ramo exclusivo termina num nó Form Ending. A tela de conclusão mostra o protocolo e o `Status`.
+
+## Contrato da IA
+
+Uma chamada. Basic LLM Chain, com Structured Output Parser. O sub-nó de modelo é o único ponto trocado entre Gemini e OpenAI. Prompt, schema e o resto do fluxo permanecem iguais.
+
+O texto livre (`summary`, `draft_reply`) sai em português. Chaves e enums saem em inglês.
+
+```json
+{
+  "category": "access",
+  "priority": "high",
+  "sentiment": "negative",
+  "summary": "texto curto em português",
+  "responsible_team": "support",
+  "draft_reply": "resposta em português",
+  "confidence": 0.82
+}
+```
+
+| Campo | Valores |
+|---|---|
+| `category` | `access`, `billing`, `order`, `technical`, `other` |
+| `priority` | `high`, `medium`, `low` |
+| `sentiment` | `positive`, `neutral`, `negative` |
+| `responsible_team` | `access`, `billing`, `sales`, `support` |
+| `confidence` | número de 0 a 1 |
+
+`summary` e `draft_reply` são texto. O parser rejeita JSON fora desse formato.
+
+## Regras
+
+Um chamado segue um único ramo.
+
+- Falta `name`, `email`, `subject` ou `message`: grava `Incomplete` e não chama a IA.
+- `confidence` abaixo de 0.6, ou `category` igual a `other`: grava `Manual_Review` e não avisa o Slack.
+- `priority` `high`: grava `Urgent` e envia Slack com o prefixo `URGENT`.
+- `priority` `medium`: grava `Routed` e envia Slack citando `responsible_team`.
+- `priority` `low`: grava `Queued` e não envia Slack.
+- Falha da IA, HTTP 429 ou JSON inválido: segue o fluxo, grava `Error` e preenche `Error_Detail`.
+- Falha do Slack depois do registro: o registro permanece. A execução mostra o erro do HTTP Request.
+- Falha do Airtable, ou qualquer erro que derrube a execução: o workflow `error-handler` posta no Slack o id da execução e a mensagem de erro.
+
+## Airtable
+
+Uma criação de registro por execução. Sem busca de duplicata e sem update posterior.
+
+Base `Support Triage`. Tabela `Tickets`.
+
+| Campo | Tipo | Origem |
+|---|---|---|
+| `Protocol` | texto, campo principal | `SUP-` + id da execução |
+| `Name` | texto | formulário |
+| `Email` | e-mail | formulário |
+| `Subject` | texto | formulário |
+| `Message` | texto longo | formulário |
+| `Category` | single select | IA |
+| `Priority` | single select | IA |
+| `Sentiment` | single select | IA |
+| `Summary` | texto longo | IA |
+| `Responsible_Team` | single select | IA |
+| `Draft_Reply` | texto longo | IA |
+| `Confidence` | número | IA |
+| `Status` | single select | regra do fluxo |
+| `Execution_Id` | texto | n8n |
+| `Error_Detail` | texto longo | falha, quando houver |
+| `Created_At` | created time | Airtable |
+
+`Status`: `Incomplete`, `Manual_Review`, `Urgent`, `Routed`, `Queued`, `Error`.
+
+Views: Urgent, Manual review, Queue, Errors.
+
+O token é um Personal Access Token com acesso só a essa base e com os escopos `data.records:read`, `data.records:write` e `schema.bases:read`.
+
+## Slack
+
+Um incoming webhook, apontando para um canal. A URL fica na credencial do n8n. O nó é HTTP Request.
+
+A mensagem leva `Protocol`, `Priority`, `Responsible_Team`, `Summary` e o link do registro. O link sai da resposta de criação do Airtable, no formato `https://airtable.com/{baseId}/{tableId}/{recordId}`. O fluxo não grava esse link numa coluna. Prioridade alta começa com `URGENT`. Prioridade média nomeia o time. O texto da mensagem é português. A mensagem não leva `Email` nem o texto integral de `Message`.
+
+Airtable e Slack são os dois sistemas externos da rubrica. A OpenAI cumpre a etapa obrigatória de IA e não entra nessa conta.
+
+## Workflow principal
+
+Nome: `ticket-triage`.
+
+1. Form Trigger.
+2. Edit Fields: normaliza a entrada, monta `Protocol` com a expressão `SUP-{{ $execution.id }}` e guarda `Execution_Id`.
+3. IF dos campos obrigatórios.
+4. Ramo falso: Airtable com `Status` `Incomplete`, depois Form Ending.
+5. Ramo verdadeiro: Basic LLM Chain. A saída de erro não entra no IF de confiança.
+6. IF de `confidence` menor que 0.6 ou `category` `other`.
+7. Ramo de revisão: Airtable `Manual_Review`, Form Ending, sem Slack.
+8. Switch em `priority`: `high`, `medium`, `low`.
+9. Cada saída do Switch grava no Airtable com o `Status` da regra. `high` e `medium` chamam o Slack. `low` não chama.
+10. Form Ending em cada ramo exclusivo.
+
+O ramo de falha da IA grava `Error` e também termina em Form Ending. A tela diz que o chamado foi registrado para revisão técnica e mostra o protocolo.
+
+## Workflow de erro
+
+Nome: `error-handler`. Começa no Error Trigger. Envia ao Slack o nome do workflow, o id da execução e a mensagem de erro. O workflow principal aponta para este nas configurações de erro.
+
+## Dados pessoais
+
+O prompt recebe `name`, `subject` e `message`. O e-mail fica só no Airtable. O Slack recebe protocolo, prioridade, time, resumo e o link do registro.
+
+Cada envio do formulário é uma execução independente. Uma falha não impede o chamado seguinte. O teto de volume desta versão é o plano Free do Airtable: 1.000 registros na base e 1.000 chamadas de API por mês. A parte teórica declara esse teto.
+
+## Credenciais
+
+Ficam no cofre do n8n. O repositório só tem `.env.example`, com valores vazios:
+
+- `GEMINI_API_KEY`
+- `OPENAI_API_KEY`
+- `AIRTABLE_TOKEN`
+- `AIRTABLE_BASE_ID`
+- `AIRTABLE_TABLE_ID`
+- `SLACK_WEBHOOK_URL`
+
+O JSON exportado referencia credenciais pelo nome. Não contém chave, token nem URL de webhook.
+
+## Testes
+
+| Cenário | Entrada | Esperado |
+|---|---|---|
+| Urgente | Cobrança bloqueada, cliente irritado | `Urgent`, Slack com `URGENT`, protocolo na conclusão |
+| Encaminhado | Dúvida sobre o status de um pedido | `Routed`, Slack com o time |
+| Fila | Elogio ou sugestão simples | `Queued`, sem Slack |
+| Incompleto | Mensagem vazia | `Incomplete`, sem chamada de IA |
+| Revisão | Texto vago: "preciso de ajuda" | `Manual_Review`, sem Slack |
+| IA fora | Credencial inválida | `Error` e `Error_Detail` |
+
+Na construção, os cinco primeiros cenários usam Gemini. A passada de evidência roda os seis no OpenAI Chat Model `gpt-5-mini`. O cenário de IA fora usa uma chave inválida e, ao terminar, a chave válida volta para a credencial. Prints e JSON exportado saem dessa passada.
+
+## Repositório
+
+| Caminho | Função |
+|---|---|
+| `README.md` | Como executar, um diagrama de sequência, prints |
+| `docker-compose.yml` | Sobe o n8n |
+| `.env.example` | Nomes das variáveis, sem segredo |
+| `.gitignore` | Ignora `.env` e dados locais do n8n |
+| `n8n/ticket-triage.json` | Workflow principal já com a OpenAI |
+| `n8n/error-handler.json` | Workflow de erro |
+| `n8n/SETUP-WORKFLOW.md` | Credenciais, formulário e publicação |
+| `configs/airtable-schema.md` | Schema da tabela |
+| `configs/triage-prompt.md` | Prompt e contrato |
+| `configs/form.md` | Campos do formulário |
+| `docs/decisoes-stack.md` | Decisão, motivo e valor |
+| `docs/parte-teorica.html` | Fonte da parte teórica |
+| `docs/Arquitetura-Triagem-Chamados.pdf` | PDF entregue a partir do HTML |
+| `docs/images/print-*.png` | Evidências |
+
+O README não carrega a argumentação acadêmica. A parte teórica cobre problema, fluxo manual, arquitetura, sistemas, função da IA, erros, credenciais e o teto do Airtable Free. O fluxo manual cita formulário, e-mail e outros canais. A versão entregue automatiza o formulário, que é o canal demonstrável ao vivo. `docs/decisoes-stack.md` registra cada escolha abaixo.
+
+Prints obrigatórios em `docs/images/`:
+
+- `print-form.png`, formulário preenchido
+- `print-n8n-workflow.png`, canvas do workflow
+- `print-n8n-execucao.png`, execução com a saída da Chain
+- `print-airtable-ticket.png`, registro com `Status` e `Draft_Reply`
+- `print-slack-urgent.png`, mensagem `URGENT`
+- `print-erro.png`, registro `Error` ou o alerta do error handler
+
+## Vídeo
+
+Até 4 minutos, publicado no YouTube (público ou não listado), Loom ou Google Drive. O link precisa abrir numa janela anônima. O arquivo do vídeo não entra no repositório.
+
+A gravação mostra, nesta ordem: o problema, o canvas, uma execução completa do cenário urgente (formulário, execução, Airtable e Slack), o nó da OpenAI com o JSON, o ramo de erro já executado e o registro final. Os outros status aparecem nas views do Airtable, sem repetir os seis testes ao vivo.
+
+## Decisões
+
+| Escolha | Motivo | Valor |
+|---|---|---|
+| Triagem de chamados | O enunciado descreve recebimento, classificação, encaminhamento e histórico | O case cabe num vídeo de 4 minutos |
+| Formulário n8n | Abre em localhost, sem túnel. O Tally exige resposta em 10 segundos e pode duplicar o registro | A apresentação não depende de um serviço extra |
+| Airtable Free | 1.000 registros e 1.000 chamadas por mês. Uma escrita por execução | Banco já usado na graduação, visível no vídeo |
+| Chain com parser, sem Agent | Cada chamado é independente e o modelo não escolhe ferramenta | Uma chamada, JSON estável, custo baixo |
+| Gemini na construção, OpenAI na entrega | A cota gratuita do Gemini já quebrou uma demo. O `gpt-5-mini` pago fica para prints e apresentação | O crédito pago não se gasta nos testes |
+| Campos em inglês, texto livre em português | Convenção do projeto anterior | O contrato é estável e a demo continua em português |
+| Slack por webhook | Aviso interno ao time. Discord e e-mail já apareceram em outros módulos | O portfólio mostra uma integração nova, sem OAuth |
+| `draft_reply` só no Airtable | Gmail no Docker exige app OAuth | O resultado da IA fica visível sem um ponto frágil na apresentação |
+| Error Trigger separado | Cobre a falha que impede gravar no Airtable | Nenhum erro some sem rastro |
+
+## Critério de pronto
+
+- Os seis testes passam no n8n local.
+- O JSON exportado usa o OpenAI Chat Model `gpt-5-mini`.
+- O Airtable mostra os seis status.
+- O Slack recebe `URGENT`, o aviso de prioridade média e o alerta do error handler.
+- README, schema, prompt, setup, parte teórica e o PDF existem nos caminhos desta spec.
+- Nenhuma chave aparece no repositório.
+- Os seis prints existem e o vídeo cobre execução, IA, erro e resultado final.

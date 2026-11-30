@@ -1,0 +1,5 @@
+.env
+.cursor/
+node_modules/
+.n8n/
+n8n_data/
