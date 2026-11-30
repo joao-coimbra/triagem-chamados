@@ -27,6 +27,9 @@ if (fs.existsSync(".env.example")) {
     "AIRTABLE_BASE_ID",
     "AIRTABLE_TABLE_ID",
     "SLACK_CHANNEL",
+    "SLACK_BOT_TOKEN",
+    "N8N_OWNER_EMAIL",
+    "N8N_OWNER_PASSWORD",
   ]) {
     if (!env.includes(`${key}=`)) fail(`env missing ${key}`);
   }
