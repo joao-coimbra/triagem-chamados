@@ -1,0 +1,576 @@
+{
+  "name": "ticket-triage",
+  "id": "ticket-triage",
+  "active": false,
+  "nodes": [
+    {
+      "id": "node-form-trigger",
+      "name": "Form Trigger",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [240, 400],
+      "webhookId": "chamado",
+      "parameters": {
+        "formTitle": "Abertura de chamado",
+        "formDescription": "Descreva o problema. A triagem classifica e encaminha sozinha.",
+        "path": "chamado",
+        "formFields": {
+          "values": [
+            { "fieldLabel": "Nome", "fieldType": "text", "requiredField": true, "placeholder": "" },
+            { "fieldLabel": "E-mail", "fieldType": "email", "requiredField": true, "placeholder": "" },
+            { "fieldLabel": "Assunto", "fieldType": "text", "requiredField": true, "placeholder": "" },
+            { "fieldLabel": "Mensagem", "fieldType": "textarea", "requiredField": true, "placeholder": "" }
+          ]
+        },
+        "responseMode": "responseNode",
+        "options": {
+          "buttonLabel": "Enviar chamado"
+        }
+      }
+    },
+    {
+      "id": "node-normalize",
+      "name": "Normalize",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [460, 400],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "a1", "name": "Protocol", "value": "=SUP-{{ $execution.id }}", "type": "string" },
+            { "id": "a2", "name": "Execution_Id", "value": "={{ $execution.id }}", "type": "string" },
+            { "id": "a3", "name": "name", "value": "={{ $json['Nome'] }}", "type": "string" },
+            { "id": "a4", "name": "email", "value": "={{ $json['E-mail'] }}", "type": "string" },
+            { "id": "a5", "name": "subject", "value": "={{ $json['Assunto'] }}", "type": "string" },
+            { "id": "a6", "name": "message", "value": "={{ $json['Mensagem'] }}", "type": "string" }
+          ]
+        },
+        "options": { "include": "none" }
+      }
+    },
+    {
+      "id": "node-required-fields",
+      "name": "Required fields",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [680, 400],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "typeValidation": "loose" },
+          "combinator": "and",
+          "conditions": [
+            { "id": "c1", "operator": { "type": "string", "operation": "notEmpty" }, "leftValue": "={{ ($json.name || '').trim() }}", "rightValue": "" },
+            { "id": "c2", "operator": { "type": "string", "operation": "notEmpty" }, "leftValue": "={{ ($json.email || '').trim() }}", "rightValue": "" },
+            { "id": "c3", "operator": { "type": "string", "operation": "notEmpty" }, "leftValue": "={{ ($json.subject || '').trim() }}", "rightValue": "" },
+            { "id": "c4", "operator": { "type": "string", "operation": "notEmpty" }, "leftValue": "={{ ($json.message || '').trim() }}", "rightValue": "" }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "node-airtable-incomplete",
+      "name": "Airtable Incomplete",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [900, 600],
+      "parameters": {
+        "resource": "record",
+        "operation": "create",
+        "base": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_BASE_ID }}" },
+        "table": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_TABLE_ID }}" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Protocol": "={{ $json.Protocol }}",
+            "Name": "={{ $json.name }}",
+            "Email": "={{ $json.email }}",
+            "Subject": "={{ $json.subject }}",
+            "Message": "={{ $json.message }}",
+            "Status": "Incomplete",
+            "Execution_Id": "={{ $json.Execution_Id }}"
+          }
+        },
+        "options": {}
+      },
+      "credentials": {
+        "airtableTokenApi": { "id": "AIRTABLE_TOKEN", "name": "Airtable account" }
+      }
+    },
+    {
+      "id": "node-form-end-incomplete",
+      "name": "Form Ending Incomplete",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [1120, 600],
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Chamado incompleto",
+        "completionMessage": "=Preencha todos os campos e envie novamente. Protocolo: {{ $('Normalize').item.json.Protocol }} - Status: Incomplete"
+      }
+    },
+    {
+      "id": "node-classify",
+      "name": "Classify",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [900, 200],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a support triage assistant. Return only JSON that matches the schema.\nRead the ticket below. Do not send the requester email to the model. The email stays in Airtable.\n\nName: {{ $json.name }}\nSubject: {{ $json.subject }}\nMessage: {{ $json.message }}\n\nChoose category from access, billing, order, technical, other.\nChoose priority from high, medium, low.\nChoose sentiment from positive, neutral, negative.\nChoose responsible_team from access, billing, sales, support.\nSet confidence from 0 to 1.\n\nWrite summary and draft_reply in Brazilian Portuguese.\nMap access to responsible_team access, billing to billing, order to sales, and technical to support.\nIf the ticket is vague, set category to other and confidence to 0.5 or below.\nUse high when payment is blocked or the person is angry.\nUse medium for a concrete question.\nUse low for praise or a minor suggestion.",
+        "hasOutputParser": true
+      }
+    },
+    {
+      "id": "node-openai-chat",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [820, 380],
+      "parameters": {
+        "model": { "__rl": true, "mode": "list", "value": "gpt-5-mini" },
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": { "id": "OPENAI_ACCOUNT", "name": "OpenAI account" }
+      }
+    },
+    {
+      "id": "node-output-parser",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [980, 380],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"required\": [\"category\", \"priority\", \"sentiment\", \"summary\", \"responsible_team\", \"draft_reply\", \"confidence\"],\n  \"properties\": {\n    \"category\": { \"enum\": [\"access\", \"billing\", \"order\", \"technical\", \"other\"] },\n    \"priority\": { \"enum\": [\"high\", \"medium\", \"low\"] },\n    \"sentiment\": { \"enum\": [\"positive\", \"neutral\", \"negative\"] },\n    \"summary\": { \"type\": \"string\" },\n    \"responsible_team\": { \"enum\": [\"access\", \"billing\", \"sales\", \"support\"] },\n    \"draft_reply\": { \"type\": \"string\" },\n    \"confidence\": { \"type\": \"number\", \"minimum\": 0, \"maximum\": 1 }\n  }\n}"
+      }
+    },
+    {
+      "id": "node-airtable-error",
+      "name": "Airtable Error",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [1120, 100],
+      "parameters": {
+        "resource": "record",
+        "operation": "create",
+        "base": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_BASE_ID }}" },
+        "table": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_TABLE_ID }}" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Protocol": "={{ $('Normalize').item.json.Protocol }}",
+            "Name": "={{ $('Normalize').item.json.name }}",
+            "Email": "={{ $('Normalize').item.json.email }}",
+            "Subject": "={{ $('Normalize').item.json.subject }}",
+            "Message": "={{ $('Normalize').item.json.message }}",
+            "Status": "Error",
+            "Execution_Id": "={{ $('Normalize').item.json.Execution_Id }}",
+            "Error_Detail": "={{ ($json.error && ($json.error.message || $json.error)) || 'classification failed' }}"
+          }
+        },
+        "options": {}
+      },
+      "credentials": {
+        "airtableTokenApi": { "id": "AIRTABLE_TOKEN", "name": "Airtable account" }
+      }
+    },
+    {
+      "id": "node-form-end-error",
+      "name": "Form Ending Error",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [1340, 100],
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Chamado registrado para revisão técnica",
+        "completionMessage": "=Protocolo: {{ $('Normalize').item.json.Protocol }} - Status: Error"
+      }
+    },
+    {
+      "id": "node-needs-review",
+      "name": "Needs review",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1120, 300],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "typeValidation": "loose" },
+          "combinator": "or",
+          "conditions": [
+            { "id": "r1", "operator": { "type": "number", "operation": "lt" }, "leftValue": "={{ $json.output.confidence }}", "rightValue": 0.6 },
+            { "id": "r2", "operator": { "type": "string", "operation": "equals" }, "leftValue": "={{ $json.output.category }}", "rightValue": "other" }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "node-airtable-review",
+      "name": "Airtable Manual Review",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [1340, 300],
+      "parameters": {
+        "resource": "record",
+        "operation": "create",
+        "base": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_BASE_ID }}" },
+        "table": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_TABLE_ID }}" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Protocol": "={{ $('Normalize').item.json.Protocol }}",
+            "Name": "={{ $('Normalize').item.json.name }}",
+            "Email": "={{ $('Normalize').item.json.email }}",
+            "Subject": "={{ $('Normalize').item.json.subject }}",
+            "Message": "={{ $('Normalize').item.json.message }}",
+            "Category": "={{ $json.output.category }}",
+            "Priority": "={{ $json.output.priority }}",
+            "Sentiment": "={{ $json.output.sentiment }}",
+            "Summary": "={{ $json.output.summary }}",
+            "Responsible_Team": "={{ $json.output.responsible_team }}",
+            "Draft_Reply": "={{ $json.output.draft_reply }}",
+            "Confidence": "={{ $json.output.confidence }}",
+            "Status": "Manual_Review",
+            "Execution_Id": "={{ $('Normalize').item.json.Execution_Id }}"
+          }
+        },
+        "options": {}
+      },
+      "credentials": {
+        "airtableTokenApi": { "id": "AIRTABLE_TOKEN", "name": "Airtable account" }
+      }
+    },
+    {
+      "id": "node-form-end-review",
+      "name": "Form Ending Review",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [1560, 300],
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Chamado em revisão manual",
+        "completionMessage": "=Encaminhamos para revisão manual. Protocolo: {{ $('Normalize').item.json.Protocol }} - Status: Manual_Review"
+      }
+    },
+    {
+      "id": "node-route-priority",
+      "name": "Route priority",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [1340, 500],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "typeValidation": "strict" },
+                "combinator": "and",
+                "conditions": [
+                  { "id": "sw1", "operator": { "type": "string", "operation": "equals" }, "leftValue": "={{ $json.output.priority }}", "rightValue": "high" }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "high"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "typeValidation": "strict" },
+                "combinator": "and",
+                "conditions": [
+                  { "id": "sw2", "operator": { "type": "string", "operation": "equals" }, "leftValue": "={{ $json.output.priority }}", "rightValue": "medium" }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "medium"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "typeValidation": "strict" },
+                "combinator": "and",
+                "conditions": [
+                  { "id": "sw3", "operator": { "type": "string", "operation": "equals" }, "leftValue": "={{ $json.output.priority }}", "rightValue": "low" }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "low"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "node-airtable-urgent",
+      "name": "Airtable Urgent",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [1560, 400],
+      "parameters": {
+        "resource": "record",
+        "operation": "create",
+        "base": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_BASE_ID }}" },
+        "table": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_TABLE_ID }}" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Protocol": "={{ $('Normalize').item.json.Protocol }}",
+            "Name": "={{ $('Normalize').item.json.name }}",
+            "Email": "={{ $('Normalize').item.json.email }}",
+            "Subject": "={{ $('Normalize').item.json.subject }}",
+            "Message": "={{ $('Normalize').item.json.message }}",
+            "Category": "={{ $('Classify').item.json.output.category }}",
+            "Priority": "={{ $('Classify').item.json.output.priority }}",
+            "Sentiment": "={{ $('Classify').item.json.output.sentiment }}",
+            "Summary": "={{ $('Classify').item.json.output.summary }}",
+            "Responsible_Team": "={{ $('Classify').item.json.output.responsible_team }}",
+            "Draft_Reply": "={{ $('Classify').item.json.output.draft_reply }}",
+            "Confidence": "={{ $('Classify').item.json.output.confidence }}",
+            "Status": "Urgent",
+            "Execution_Id": "={{ $('Normalize').item.json.Execution_Id }}"
+          }
+        },
+        "options": {}
+      },
+      "credentials": {
+        "airtableTokenApi": { "id": "AIRTABLE_TOKEN", "name": "Airtable account" }
+      }
+    },
+    {
+      "id": "node-slack-urgent",
+      "name": "Slack Urgent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1780, 400],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": \"URGENT - Protocolo: {{ $('Normalize').item.json.Protocol }} - Prioridade: {{ $('Classify').item.json.output.priority }} - Time: {{ $('Classify').item.json.output.responsible_team }} - Resumo: {{ $('Classify').item.json.output.summary }} - Ticket: https://airtable.com/{{ $env.AIRTABLE_BASE_ID }}/{{ $env.AIRTABLE_TABLE_ID }}/{{ $('Airtable Urgent').item.json.id }}\"\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "node-form-end-urgent",
+      "name": "Form Ending Urgent",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [2000, 400],
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Chamado urgente registrado",
+        "completionMessage": "=Protocolo: {{ $('Normalize').item.json.Protocol }} - Status: Urgent"
+      }
+    },
+    {
+      "id": "node-airtable-routed",
+      "name": "Airtable Routed",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [1560, 500],
+      "parameters": {
+        "resource": "record",
+        "operation": "create",
+        "base": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_BASE_ID }}" },
+        "table": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_TABLE_ID }}" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Protocol": "={{ $('Normalize').item.json.Protocol }}",
+            "Name": "={{ $('Normalize').item.json.name }}",
+            "Email": "={{ $('Normalize').item.json.email }}",
+            "Subject": "={{ $('Normalize').item.json.subject }}",
+            "Message": "={{ $('Normalize').item.json.message }}",
+            "Category": "={{ $('Classify').item.json.output.category }}",
+            "Priority": "={{ $('Classify').item.json.output.priority }}",
+            "Sentiment": "={{ $('Classify').item.json.output.sentiment }}",
+            "Summary": "={{ $('Classify').item.json.output.summary }}",
+            "Responsible_Team": "={{ $('Classify').item.json.output.responsible_team }}",
+            "Draft_Reply": "={{ $('Classify').item.json.output.draft_reply }}",
+            "Confidence": "={{ $('Classify').item.json.output.confidence }}",
+            "Status": "Routed",
+            "Execution_Id": "={{ $('Normalize').item.json.Execution_Id }}"
+          }
+        },
+        "options": {}
+      },
+      "credentials": {
+        "airtableTokenApi": { "id": "AIRTABLE_TOKEN", "name": "Airtable account" }
+      }
+    },
+    {
+      "id": "node-slack-routed",
+      "name": "Slack Routed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1780, 500],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": \"Novo chamado para time {{ $('Classify').item.json.output.responsible_team }} - Protocolo: {{ $('Normalize').item.json.Protocol }} - Prioridade: {{ $('Classify').item.json.output.priority }} - Resumo: {{ $('Classify').item.json.output.summary }} - Ticket: https://airtable.com/{{ $env.AIRTABLE_BASE_ID }}/{{ $env.AIRTABLE_TABLE_ID }}/{{ $('Airtable Routed').item.json.id }}\"\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "node-form-end-routed",
+      "name": "Form Ending Routed",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [2000, 500],
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Chamado encaminhado",
+        "completionMessage": "=Protocolo: {{ $('Normalize').item.json.Protocol }} - Status: Routed"
+      }
+    },
+    {
+      "id": "node-airtable-queued",
+      "name": "Airtable Queued",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [1560, 600],
+      "parameters": {
+        "resource": "record",
+        "operation": "create",
+        "base": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_BASE_ID }}" },
+        "table": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_TABLE_ID }}" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Protocol": "={{ $('Normalize').item.json.Protocol }}",
+            "Name": "={{ $('Normalize').item.json.name }}",
+            "Email": "={{ $('Normalize').item.json.email }}",
+            "Subject": "={{ $('Normalize').item.json.subject }}",
+            "Message": "={{ $('Normalize').item.json.message }}",
+            "Category": "={{ $('Classify').item.json.output.category }}",
+            "Priority": "={{ $('Classify').item.json.output.priority }}",
+            "Sentiment": "={{ $('Classify').item.json.output.sentiment }}",
+            "Summary": "={{ $('Classify').item.json.output.summary }}",
+            "Responsible_Team": "={{ $('Classify').item.json.output.responsible_team }}",
+            "Draft_Reply": "={{ $('Classify').item.json.output.draft_reply }}",
+            "Confidence": "={{ $('Classify').item.json.output.confidence }}",
+            "Status": "Queued",
+            "Execution_Id": "={{ $('Normalize').item.json.Execution_Id }}"
+          }
+        },
+        "options": {}
+      },
+      "credentials": {
+        "airtableTokenApi": { "id": "AIRTABLE_TOKEN", "name": "Airtable account" }
+      }
+    },
+    {
+      "id": "node-form-end-queued",
+      "name": "Form Ending Queued",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [1780, 600],
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Chamado registrado na fila",
+        "completionMessage": "=Protocolo: {{ $('Normalize').item.json.Protocol }} - Status: Queued"
+      }
+    }
+  ],
+  "connections": {
+    "Form Trigger": {
+      "main": [
+        [{ "node": "Normalize", "type": "main", "index": 0 }]
+      ]
+    },
+    "Normalize": {
+      "main": [
+        [{ "node": "Required fields", "type": "main", "index": 0 }]
+      ]
+    },
+    "Required fields": {
+      "main": [
+        [{ "node": "Classify", "type": "main", "index": 0 }],
+        [{ "node": "Airtable Incomplete", "type": "main", "index": 0 }]
+      ]
+    },
+    "Airtable Incomplete": {
+      "main": [
+        [{ "node": "Form Ending Incomplete", "type": "main", "index": 0 }]
+      ]
+    },
+    "Classify": {
+      "main": [
+        [{ "node": "Needs review", "type": "main", "index": 0 }],
+        [{ "node": "Airtable Error", "type": "main", "index": 0 }]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [{ "node": "Classify", "type": "ai_languageModel", "index": 0 }]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [{ "node": "Classify", "type": "ai_outputParser", "index": 0 }]
+      ]
+    },
+    "Airtable Error": {
+      "main": [
+        [{ "node": "Form Ending Error", "type": "main", "index": 0 }]
+      ]
+    },
+    "Needs review": {
+      "main": [
+        [{ "node": "Airtable Manual Review", "type": "main", "index": 0 }],
+        [{ "node": "Route priority", "type": "main", "index": 0 }]
+      ]
+    },
+    "Airtable Manual Review": {
+      "main": [
+        [{ "node": "Form Ending Review", "type": "main", "index": 0 }]
+      ]
+    },
+    "Route priority": {
+      "main": [
+        [{ "node": "Airtable Urgent", "type": "main", "index": 0 }],
+        [{ "node": "Airtable Routed", "type": "main", "index": 0 }],
+        [{ "node": "Airtable Queued", "type": "main", "index": 0 }]
+      ]
+    },
+    "Airtable Urgent": {
+      "main": [
+        [{ "node": "Slack Urgent", "type": "main", "index": 0 }]
+      ]
+    },
+    "Slack Urgent": {
+      "main": [
+        [{ "node": "Form Ending Urgent", "type": "main", "index": 0 }]
+      ]
+    },
+    "Airtable Routed": {
+      "main": [
+        [{ "node": "Slack Routed", "type": "main", "index": 0 }]
+      ]
+    },
+    "Slack Routed": {
+      "main": [
+        [{ "node": "Form Ending Routed", "type": "main", "index": 0 }]
+      ]
+    },
+    "Airtable Queued": {
+      "main": [
+        [{ "node": "Form Ending Queued", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "error-handler"
+  },
+  "pinData": {},
+  "versionId": "",
+  "tags": [],
+  "meta": {}
+}

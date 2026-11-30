@@ -91,6 +91,57 @@ if (fs.existsSync("configs/airtable-schema.md")) {
   }
 }
 
+for (const path of ["n8n/ticket-triage.json", "n8n/error-handler.json"]) {
+  if (!fs.existsSync(path)) fail(`missing ${path}`);
+}
+
+const secret = /sk-[A-Za-z0-9]{8,}|pat[A-Za-z0-9]{8,}|hooks\.slack\.com\/services\/T[A-Z0-9]+\/B/;
+
+function assertWorkflow(path, required) {
+  if (!fs.existsSync(path)) return;
+  const raw = read(path);
+  if (secret.test(raw)) fail(`${path} contains a secret`);
+  let json;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    fail(`${path} is not JSON`);
+    return;
+  }
+  const blob = JSON.stringify(json);
+  for (const piece of required) {
+    if (!blob.includes(piece)) fail(`${path} missing ${piece}`);
+  }
+}
+
+assertWorkflow("n8n/ticket-triage.json", [
+  "ticket-triage",
+  "n8n-nodes-base.formTrigger",
+  "n8n-nodes-base.if",
+  "n8n-nodes-base.switch",
+  "n8n-nodes-base.airtable",
+  "n8n-nodes-base.httpRequest",
+  "n8n-nodes-base.form",
+  "@n8n/n8n-nodes-langchain.chainLlm",
+  "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+  "@n8n/n8n-nodes-langchain.outputParserStructured",
+  "gpt-5-mini",
+  "SUP-{{ $execution.id }}",
+  "chamado",
+  "Incomplete",
+  "Manual_Review",
+  "Urgent",
+  "Routed",
+  "Queued",
+  "Error",
+]);
+
+assertWorkflow("n8n/error-handler.json", [
+  "error-handler",
+  "n8n-nodes-base.errorTrigger",
+  "n8n-nodes-base.httpRequest",
+]);
+
 if (errors.length) {
   console.error(errors.join("\n"));
   process.exit(1);
