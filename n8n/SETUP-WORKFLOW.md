@@ -9,6 +9,8 @@ copy .env.example .env
 docker compose up -d
 ```
 
+O `n8n` sobe como editor em `http://localhost:5678`, o `n8n-worker` processa a fila com `command: worker` em `http://localhost:5679`, o `redis` atende a fila em `6379` e o `postgres` guarda os dados internos do n8n em `5432`. Todos os serviços usam `restart: always`. O editor monta `./n8n-data:/home/node/.n8n`, o worker não monta esse diretório, e `OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS=true` fica nos dois serviços para que a execução manual aberta no editor seja despachada ao worker. A rede do compose se chama `unifecaf-ticket-triage` para identificar a pilha acadêmica da UniFECAF sem colidir com outros composes da UniFECAF. Os ports ficam sem aspas, no mesmo estilo do arquivo da aula. Os `POSTGRES_*` ficam só no `docker-compose.yml`, e as variáveis já definidas no compose não se repetem no `.env`. Os tickets continuam gravados no Airtable; a migração desses registros para Postgres não entrou nesta entrega.
+
 ## 2. Criar a conta local
 
 Abra `http://localhost:5678` e crie a conta local do n8n.
@@ -41,7 +43,7 @@ No workflow principal, abra **Settings** e escolha `error-handler` como error wo
 
 ## 7. Publicar e abrir o formulário
 
-Publique o workflow principal e abra `http://localhost:5678/form/chamado`.
+Publique o workflow principal e abra `http://localhost:5678/form/ticket`.
 
 ## 8. Preparar a gravação
 

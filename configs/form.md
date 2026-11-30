@@ -1,6 +1,6 @@
 # Form Contract
 
-- Path: `/form/chamado`
+- Path: `/form/ticket`
 - Authentication: none
 - Response mode: wait until the workflow finishes
 - Title: `Abertura de chamado`

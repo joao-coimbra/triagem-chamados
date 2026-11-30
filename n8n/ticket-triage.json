@@ -9,11 +9,11 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.3,
       "position": [240, 400],
-      "webhookId": "chamado",
+      "webhookId": "ticket",
       "parameters": {
         "formTitle": "Abertura de chamado",
         "formDescription": "Descreva o problema. A triagem classifica e encaminha sozinha.",
-        "path": "chamado",
+        "path": "ticket",
         "formFields": {
           "values": [
             { "fieldLabel": "Nome", "fieldName": "name", "fieldType": "text", "requiredField": true, "placeholder": "" },

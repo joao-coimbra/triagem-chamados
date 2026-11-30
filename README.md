@@ -37,7 +37,7 @@ sequenceDiagram
     N8N-->>Solicitante: Mostra protocolo e status
 ```
 
-O formulário fica em `/form/chamado`. Cada envio cria uma execução independente.
+O formulário fica em `/form/ticket`. Cada envio cria uma execução independente.
 
 ## O que tem aqui
 
@@ -61,7 +61,18 @@ O formulário fica em `/form/chamado`. Cada envio cria uma execução independen
 
 ## Como rodar
 
-Siga o guia [n8n/SETUP-WORKFLOW.md](n8n/SETUP-WORKFLOW.md). Ele cobre a inicialização em `http://localhost:5678`, a importação dos workflows, as credenciais `Gemini account`, `Airtable account` e `Slack account`, a criação da tabela e a publicação do formulário.
+Siga o guia [n8n/SETUP-WORKFLOW.md](n8n/SETUP-WORKFLOW.md). O `n8n` é o editor em `http://localhost:5678`, o `n8n-worker` executa a fila com `command: worker`, o `redis` sustenta a fila e o `postgres` é o banco do n8n.
+
+No compose desta entrega, os ports publicados são:
+
+- `5678:5678` para o editor do n8n
+- `5679:5678` para o `n8n-worker`
+- `5432:5432` para o Postgres
+- `6379:6379` para o Redis
+
+Todos os serviços usam `restart: always`. O editor monta `./n8n-data:/home/node/.n8n`, enquanto o worker não monta dados locais do n8n. O `OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS=true` fica nos dois serviços para que a execução manual iniciada no editor seja enviada ao worker. A rede do compose se chama `unifecaf-ticket-triage` para marcar que esta pilha pertence ao projeto acadêmico da UniFECAF sem colidir com outros composes da UniFECAF. Os ports ficam sem aspas, no mesmo estilo do arquivo da aula. As variáveis `N8N_HOST`, `N8N_PORT`, `N8N_PROTOCOL` e `WEBHOOK_URL` vivem no `.env`. Os `POSTGRES_*` ficam só no `docker-compose.yml`.
+
+Os registros de tickets continuam no Airtable. A migração desses tickets para Postgres não foi aceita nesta entrega.
 
 A parte acadêmica está em [docs/parte-teorica.html](docs/parte-teorica.html).
 
@@ -88,7 +99,7 @@ Capturas de uma execução real na faixa gratuita do `gemini-2.5-flash`, com Air
 
 | Evidência | Arquivo |
 |---|---|
-| Formulário em `/form/chamado` | [print-form.png](docs/images/print-form.png) |
+| Formulário em `/form/ticket` | [print-form.png](docs/images/print-form.png) |
 | Canvas do workflow `ticket-triage` | [print-n8n-workflow.png](docs/images/print-n8n-workflow.png) |
 | Execução concluída com sucesso | [print-n8n-execucao.png](docs/images/print-n8n-execucao.png) |
 | Registro urgente no Airtable | [print-airtable-ticket.png](docs/images/print-airtable-ticket.png) |

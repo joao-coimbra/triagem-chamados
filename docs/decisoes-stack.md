@@ -1,14 +1,19 @@
-# Decisões de stack
+﻿# Decisoes de stack
 
-| Escolha | Motivo | Valor |
-|---|---|---|
-| Triagem de chamados | O enunciado descreve recebimento, classificação, encaminhamento e histórico | O caso cabe numa demonstração de até quatro minutos |
-| Formulário nativo do n8n | Abre em localhost sem túnel. O Tally exige resposta rápida e pode causar duplicidade | A apresentação não depende de outro serviço |
-| Airtable Free | Oferece 1.000 registros por base e 1.000 chamadas de API por mês. O fluxo faz uma escrita por execução | A base é visual e facilita demonstrar o histórico |
-| Basic LLM Chain com Structured Output Parser | Cada chamado é independente e o modelo não precisa escolher ferramentas | Uma chamada produz JSON estável com baixo custo |
-| Gemini em todo o projeto | O Google Gemini Chat Model `gemini-2.5-flash` atende à construção e ao JSON entregue. Para a gravação, o autor poderá selecionar um modelo pago do Gemini no mesmo nó e credencial para reduzir o risco de HTTP 429 | Evita reconfigurar a cadeia, o prompt e o parser |
-| Campos e enums em inglês, textos livres em português | Mantém um contrato técnico estável e uma comunicação adequada ao solicitante | Facilita manutenção sem prejudicar a demonstração em português |
-| Slack pelo nó nativo do n8n | É o alerta interno da equipe. A credencial `Slack account`, com o bot token somente no cofre do n8n, publica em um único canal privado definido por `SLACK_CHANNEL` | A mensagem nomeia a equipe responsável e o JSON exportado não expõe token |
-| `draft_reply` somente no Airtable | O envio por Gmail no Docker adicionaria OAuth e outro ponto de falha | A resposta sugerida permanece visível sem fragilizar a apresentação |
-| Error Trigger em workflow separado | Cobre falhas que impedem até o registro no Airtable | Erros de execução geram um alerta independente no Slack |
-| Agradecimento puro vai para revisão manual | Sem pedido concreto, o modelo classifica `category` como `other` e a regra de revisão manual vale para toda categoria `other` | O contrato foi mantido. A fila `Queued` fica para sugestões de baixa prioridade que têm categoria |
+| Escolha | Contexto | Alternativa descartada | Por que ficou assim |
+|---|---|---|---|
+| Triagem de chamados | O enunciado pede recebimento, classificacao, encaminhamento e historico | Um caso maior, com varios canais automatizados desde a primeira entrega | O formulario em `/form/ticket` cabe na demonstracao, roda em localhost e mantem o escopo controlado |
+| Formulario nativo do n8n | A entrega precisa abrir localmente sem tunel | Tally ou outro formulario externo | O formulario nativo espera o workflow terminar e evita mais um servico na demonstracao |
+| Queue mode no n8n | A aula separa interface e execucao para reproduzir o modo fila | Rodar tudo no mesmo processo do editor | O editor continua livre para importar, publicar e acompanhar execucoes enquanto o worker consome a fila |
+| Editor e worker separados | O projeto precisa mostrar a topologia completa do queue mode | Um unico container fazendo interface e processamento | `n8n` fica no editor em `5678`, monta `./n8n-data`, e `n8n-worker` executa `command: worker` em `5679` sem compartilhar esse diretorio |
+| `restart: always` nos servicos | A apresentacao precisa subir a pilha com menos intervencao manual | Deixar a politica padrao do Docker e reiniciar servico por servico quando algo cair | O compose acompanha a topologia da aula e reduz a chance de a demonstracao depender de restart manual |
+| Offload manual para o worker | A execucao manual nasce no editor, mas a fila deve ser consumida pelo worker | Deixar o offload so no worker ou manter a execucao manual no processo principal | `OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS=true` nos dois servicos alinha o editor com o worker no queue mode apresentado na aula |
+| Redis dedicado | Queue mode depende de uma fila compartilhada | Reaproveitar Redis de outro projeto ou tentar fila em memoria | `redis:alpine` no proprio compose deixa a fila isolada, reproduzivel e ligada so a rede `unifecaf-ticket-triage` |
+| Postgres com `ankane/pgvector` | A base da aula ja usa essa imagem para o banco interno do n8n | Trocar de imagem nesta etapa | Manter a imagem da aula reduz desvio de infraestrutura e preserva a comparacao com o material visto |
+| Rede `unifecaf-ticket-triage` | Os quatro servicos precisam conversar por nomes estaveis e curtos | Reaproveitar nomes como `triagem`, `ftr`, `n8n-fttr`, `triage` ou o nome bare `unifecaf` | `unifecaf-ticket-triage` marca que a pilha pertence ao projeto academico da UniFECAF sem colidir com outros composes da UniFECAF |
+| Variaveis de compose fora do `.env` | Parte da configuracao agora esta fixada no `docker-compose.yml` por orientacao da aula | Duplicar os mesmos pares chave-valor no `.env` e no `.env.example` | O compose passa a ser a fonte unica para timezone, runners, Postgres, queue mode e `POSTGRES_*`; o `.env` fica so com segredos e URLs que nao estao no YAML |
+| Ports sem aspas | O arquivo da aula usa o formato YAML direto para mapeamento de portas | Manter os mapeamentos entre aspas | Os ports ficam iguais ao padrao mostrado em sala, sem mudar o comportamento do compose |
+| Airtable Free | O projeto ainda precisa de historico visivel e facil de demonstrar | Migrar os tickets para Postgres nesta entrega | O Airtable continua como base operacional dos tickets ate uma migracao ser aceita, sem mexer no fluxo aprovado |
+| Basic LLM Chain com Structured Output Parser | Cada chamado e independente e precisa devolver um JSON fixo | AI Agent, memoria ou varias chamadas ao modelo | Uma chamada produz saida estavel com menor custo e menor risco de deriva |
+| Slack pelo no nativo do n8n | O aviso interno faz parte da entrega pratica | HTTP Request ou bot de outro modulo | A credencial `Slack account` fica no cofre, o canal vem de `SLACK_CHANNEL` e o JSON exportado nao expoe token |
+| Error Trigger em workflow separado | Falhas que derrubam a execucao precisam gerar alerta proprio | Concentrar todo tratamento dentro do workflow principal | O `error-handler` preserva a observabilidade mesmo quando o fluxo principal cai antes de concluir |

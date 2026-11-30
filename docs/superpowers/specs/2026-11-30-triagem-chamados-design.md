@@ -29,7 +29,7 @@ Agente com ferramentas, memória de conversa, base vetorial, automação interna
 
 ## Formulário
 
-Caminho: `/form/chamado`. Autenticação: nenhuma. Resposta: quando o workflow termina.
+Caminho: `/form/ticket`. Autenticação: nenhuma. Resposta: quando o workflow termina.
 
 Rótulos em português. Nomes de campo em inglês.
 

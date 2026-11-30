@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- Formulário em `/form/chamado`, sem autenticação, resposta quando o workflow termina.
+- Formulário em `/form/ticket`, sem autenticação, resposta quando o workflow termina.
 - Rótulos do formulário em português. Field names e enums em inglês.
 - Uma chamada de IA. Nó raiz: Basic LLM Chain. Sub-nó: Google Gemini Chat Model `gemini-2.5-flash`. Parser: Structured Output Parser.
 - Construção, testes, JSON exportado e prints usam o Gemini gratuito.
@@ -200,7 +200,7 @@ if (fs.existsSync("configs/form.md")) {
   for (const name of ["name", "email", "subject", "message"]) {
     if (!form.includes(`\`${name}\``)) fail(`form missing ${name}`);
   }
-  if (!form.includes("/form/chamado")) fail("form path missing");
+  if (!form.includes("/form/ticket")) fail("form path missing");
 }
 
 if (fs.existsSync("configs/triage-prompt.md")) {
@@ -252,7 +252,7 @@ Expected: exit 1, `missing configs/form.md`.
 
 - [ ] **Step 3: Write the three contract files**
 
-`configs/form.md` contém o caminho `/form/chamado`, autenticação nenhuma, resposta quando o workflow termina, título `Abertura de chamado`, descrição `Descreva o problema. A triagem classifica e encaminha sozinha.`, botão `Enviar chamado`, e a tabela:
+`configs/form.md` contém o caminho `/form/ticket`, autenticação nenhuma, resposta quando o workflow termina, título `Abertura de chamado`, descrição `Descreva o problema. A triagem classifica e encaminha sozinha.`, botão `Enviar chamado`, e a tabela:
 
 | Label | Field name | Tipo | Obrigatório |
 |---|---|---|---|
@@ -461,7 +461,7 @@ if (fs.existsSync("README.md")) {
   ]) {
     if (!readme.includes(heading)) fail(`README missing ${heading}`);
   }
-  for (const fact of ["gemini-2.5-flash", "Airtable", "Slack", "form/chamado"]) {
+  for (const fact of ["gemini-2.5-flash", "Airtable", "Slack", "form/ticket"]) {
     if (!readme.includes(fact)) fail(`README missing ${fact}`);
   }
 }
@@ -506,7 +506,7 @@ Passos literais:
 4. Criar as credenciais `Gemini account`, `Airtable account` e `Slack account` (bot token `xoxb-...` no cofre do n8n, com os escopos `chat:write` e, se necessário, `channels:read`) na UI.
 5. No Airtable, criar a base e a tabela como em `configs/airtable-schema.md`. Colar base id e table id na credencial ou nos campos do nó, sem commitar esses ids se o usuário não quiser a base pública. Ids de base não são chave, mas o token nunca entra no Git.
 6. No workflow principal, em Settings, escolher o error workflow `error-handler`.
-7. Publicar o workflow e abrir `http://localhost:5678/form/chamado`.
+7. Publicar o workflow e abrir `http://localhost:5678/form/ticket`.
 8. Usar `gemini-2.5-flash` nos testes. Antes do vídeo, o autor poderá selecionar um modelo pago do Gemini no mesmo nó e credencial para reduzir o risco de HTTP 429.
 
 - [ ] **Step 5: Write `README.md`**

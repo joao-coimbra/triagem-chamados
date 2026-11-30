@@ -17,16 +17,39 @@ if (fs.existsSync("docker-compose.yml")) {
 if (fs.existsSync(".env.example")) {
   const env = read(".env.example");
   for (const key of [
+    "N8N_HOST",
+    "N8N_PORT",
+    "N8N_PROTOCOL",
+    "WEBHOOK_URL",
+    "N8N_ENCRYPTION_KEY",
     "GEMINI_API_KEY",
     "AIRTABLE_TOKEN",
     "AIRTABLE_BASE_ID",
     "AIRTABLE_TABLE_ID",
     "SLACK_CHANNEL",
-    "POSTGRES_USER",
-    "POSTGRES_PASSWORD",
-    "POSTGRES_DB",
   ]) {
     if (!env.includes(`${key}=`)) fail(`env missing ${key}`);
+  }
+  for (const forbidden of [
+    "GENERIC_TIMEZONE=",
+    "TZ=",
+    "N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=",
+    "N8N_RUNNERS_ENABLED=",
+    "N8N_BLOCK_ENV_ACCESS_IN_NODE=",
+    "N8N_GIT_NODE_DISABLE_BARE_REPOS=",
+    "DB_TYPE=",
+    "DB_POSTGRESDB_DATABASE=",
+    "DB_POSTGRESDB_HOST=",
+    "DB_POSTGRESDB_PORT=",
+    "DB_POSTGRESDB_USER=",
+    "DB_POSTGRESDB_PASSWORD=",
+    "EXECUTIONS_MODE=",
+    "QUEUE_BULL_REDIS_HOST=",
+    "POSTGRES_USER=",
+    "POSTGRES_PASSWORD=",
+    "POSTGRES_DB=",
+  ]) {
+    if (env.includes(forbidden)) fail(`env example must not contain ${forbidden.slice(0, -1)}`);
   }
   if (/hooks\.slack\.com\/services\/T/.test(env)) fail("env example contains a Slack webhook");
   if (/xoxb-/.test(env)) fail("env example contains a Slack bot token");
@@ -50,7 +73,7 @@ if (fs.existsSync("configs/form.md")) {
   for (const name of ["name", "email", "subject", "message"]) {
     if (!form.includes(`\`${name}\``)) fail(`form missing ${name}`);
   }
-  if (!form.includes("/form/chamado")) fail("form path missing");
+  if (!form.includes("/form/ticket")) fail("form path missing");
 }
 
 if (fs.existsSync("configs/triage-prompt.md")) {
@@ -141,7 +164,8 @@ assertWorkflow(
     "models/gemini-2.5-flash",
     "Gemini account",
     "SUP-{{ $execution.id }}",
-    "chamado",
+    "\"webhookId\":\"ticket\"",
+    "\"path\":\"ticket\"",
     "Incomplete",
     "Manual_Review",
     "Urgent",
@@ -196,6 +220,12 @@ if (triage) {
     if (formTrigger.parameters?.responseMode !== "lastNode") {
       fail('form trigger responseMode must be "lastNode"');
     }
+    if (formTrigger.webhookId !== "ticket") {
+      fail('form trigger webhookId must be "ticket"');
+    }
+    if (formTrigger.parameters?.path !== "ticket") {
+      fail('form trigger path must be "ticket"');
+    }
   }
 }
 
@@ -239,9 +269,6 @@ function auditSlackNode(workflow, { label, nodeName, textRules }) {
   const text = typeof p.text === "string" ? p.text : "";
   if (!text) {
     fail(`${label} ${nodeName} text must be a non-empty string`);
-  }
-  if (typeof text === "string" && typeof text === "object") {
-    fail(`${label} ${nodeName} text must not be a JSON object`);
   }
   const bare = text.replace(/^=/, "");
   if (bare.includes("Email")) {
@@ -301,7 +328,7 @@ if (fs.existsSync("README.md")) {
   ]) {
     if (!readme.includes(heading)) fail(`README missing ${heading}`);
   }
-  for (const fact of ["gemini-2.5-flash", "Airtable", "Slack", "form/chamado"]) {
+  for (const fact of ["gemini-2.5-flash", "Airtable", "Slack", "form/ticket"]) {
     if (!readme.includes(fact)) fail(`README missing ${fact}`);
   }
 }
