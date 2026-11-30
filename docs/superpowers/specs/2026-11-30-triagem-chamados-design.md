@@ -224,7 +224,7 @@ A gravação mostra, nesta ordem: o problema, o canvas, uma execução completa 
 | Chain com parser, sem Agent | Cada chamado é independente e o modelo não escolhe ferramenta | Uma chamada, JSON estável, custo baixo |
 | Gemini na construção, OpenAI na entrega | A cota gratuita do Gemini já quebrou uma demo. O `gpt-5-mini` pago fica para prints e apresentação | O crédito pago não se gasta nos testes |
 | Campos em inglês, texto livre em português | Convenção do projeto anterior | O contrato é estável e a demo continua em português |
-| Slack via nó nativo do n8n | O usuário pediu o nó nativo em vez do HTTP Request. O bot token fica no cofre do n8n, um único canal lido de `SLACK_CHANNEL`. Discord e e-mail já apareceram em outros módulos | A integração é menos frágil que um HTTP Request manual e o JSON exportado continua sem URL ou token |
+| Slack via nó nativo do n8n | É o alerta interno da equipe. A credencial `Slack account`, com o bot token somente no cofre do n8n, usa um único canal lido de `SLACK_CHANNEL` | A mensagem nomeia a equipe responsável e o JSON exportado continua sem token |
 | `draft_reply` só no Airtable | Gmail no Docker exige app OAuth | O resultado da IA fica visível sem um ponto frágil na apresentação |
 | Error Trigger separado | Cobre a falha que impede gravar no Airtable | Nenhum erro some sem rastro |
 

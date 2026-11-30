@@ -313,10 +313,6 @@ if (fs.existsSync("docs/parte-teorica.html")) {
 }
 
 if (!fs.existsSync("docs/decisoes-stack.md")) fail("missing decision log");
-if (fs.existsSync("docs/decisoes-stack.md")) {
-  const decisions = read("docs/decisoes-stack.md");
-  if (!decisions.includes("Discord")) fail("decision log must record why Slack replaced Discord and email");
-}
 
 if (errors.length) {
   console.error(errors.join("\n"));

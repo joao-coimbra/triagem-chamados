@@ -487,10 +487,6 @@ if (fs.existsSync("docs/parte-teorica.html")) {
 }
 
 if (!fs.existsSync("docs/decisoes-stack.md")) fail("missing decision log");
-if (fs.existsSync("docs/decisoes-stack.md")) {
-  const decisions = read("docs/decisoes-stack.md");
-  if (!decisions.includes("Discord")) fail("decision log must record why Slack replaced Discord and email");
-}
 ```
 
 - [ ] **Step 2: Run the check and confirm it fails**
@@ -501,7 +497,7 @@ Expected: exit 1, `missing README.md`.
 
 - [ ] **Step 3: Write `docs/decisoes-stack.md`**
 
-Tabela com as linhas da spec: triagem de chamados, formulário n8n, Airtable Free, Chain com parser, Gemini na construção e OpenAI na entrega, campos em inglês, Slack porque Discord e e-mail já entraram em outros módulos, `draft_reply` só no Airtable, Error Trigger separado. Cada linha tem escolha, motivo e valor.
+Tabela com as linhas da spec: triagem de chamados, formulário n8n, Airtable Free, Chain com parser, Gemini na construção e OpenAI na entrega, campos em inglês, Slack como alerta interno pelo nó nativo, `draft_reply` só no Airtable, Error Trigger separado. A linha do Slack registra a credencial `Slack account`, o bot token somente no cofre do n8n, o canal em `SLACK_CHANNEL` e a equipe nomeada na mensagem. Cada linha tem escolha, motivo e valor.
 
 - [ ] **Step 4: Write `n8n/SETUP-WORKFLOW.md`**
 

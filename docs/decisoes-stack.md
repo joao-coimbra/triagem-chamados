@@ -8,6 +8,6 @@
 | Basic LLM Chain com Structured Output Parser | Cada chamado é independente e o modelo não precisa escolher ferramentas | Uma chamada produz JSON estável com baixo custo |
 | Gemini na construção e OpenAI na entrega | A cota gratuita do Gemini já comprometeu uma demonstração. O `gpt-5-mini` pago fica reservado aos prints e à apresentação | Economiza crédito durante a construção e torna a entrega previsível |
 | Campos e enums em inglês, textos livres em português | Mantém um contrato técnico estável e uma comunicação adequada ao solicitante | Facilita manutenção sem prejudicar a demonstração em português |
-| Slack pelo nó nativo do n8n | O bot token fica no cofre do n8n e o canal vem de `SLACK_CHANNEL`. Discord e e-mail já foram usados em outros módulos | Diversifica o portfólio e evita um HTTP Request manual com URL sensível |
+| Slack pelo nó nativo do n8n | É o alerta interno da equipe. A credencial `Slack account`, com o bot token somente no cofre do n8n, publica em um canal definido por `SLACK_CHANNEL` | A mensagem nomeia a equipe responsável e o JSON exportado não expõe token |
 | `draft_reply` somente no Airtable | O envio por Gmail no Docker adicionaria OAuth e outro ponto de falha | A resposta sugerida permanece visível sem fragilizar a apresentação |
 | Error Trigger em workflow separado | Cobre falhas que impedem até o registro no Airtable | Erros de execução geram um alerta independente no Slack |
