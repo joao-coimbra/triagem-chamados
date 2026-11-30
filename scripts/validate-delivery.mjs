@@ -35,6 +35,62 @@ if (fs.existsSync(".gitignore")) {
   if (!ignore.includes(".env")) fail("gitignore must ignore .env");
 }
 
+for (const path of [
+  "configs/form.md",
+  "configs/triage-prompt.md",
+  "configs/airtable-schema.md",
+]) {
+  if (!fs.existsSync(path)) fail(`missing ${path}`);
+}
+
+if (fs.existsSync("configs/form.md")) {
+  const form = read("configs/form.md");
+  for (const name of ["name", "email", "subject", "message"]) {
+    if (!form.includes(`\`${name}\``)) fail(`form missing ${name}`);
+  }
+  if (!form.includes("/form/chamado")) fail("form path missing");
+}
+
+if (fs.existsSync("configs/triage-prompt.md")) {
+  const prompt = read("configs/triage-prompt.md");
+  for (const token of [
+    "access",
+    "billing",
+    "order",
+    "technical",
+    "other",
+    "high",
+    "medium",
+    "low",
+    "positive",
+    "neutral",
+    "negative",
+    "sales",
+    "support",
+    "draft_reply",
+    "confidence",
+  ]) {
+    if (!prompt.includes(token)) fail(`prompt missing ${token}`);
+  }
+  if (!prompt.includes("Do not send the requester email")) {
+    fail("prompt must keep email out of the model input");
+  }
+}
+
+if (fs.existsSync("configs/airtable-schema.md")) {
+  const schema = read("configs/airtable-schema.md");
+  for (const status of [
+    "Incomplete",
+    "Manual_Review",
+    "Urgent",
+    "Routed",
+    "Queued",
+    "Error",
+  ]) {
+    if (!schema.includes(status)) fail(`schema missing ${status}`);
+  }
+}
+
 if (errors.length) {
   console.error(errors.join("\n"));
   process.exit(1);
