@@ -6,7 +6,7 @@
 - README is the how-to-run guide, modeled on `joao-coimbra/triagem-candidaturas-rh`. Academic narrative and the decision log (context, discarded alternative, and why) live under `docs/`, not in the README.
 - Prefers Airtable on the free plan as the database. n8n orchestrates; Airtable automations and Airtable AI stay out.
 - Lock the tool stack, nodes, and error paths with explicit options before implementation.
-- Commit each completed progression on `main` of the public GitHub repository.
+- Commit each completed progression on `main` of the public GitHub repository. Use Conventional Commits (`type(optional scope): imperative description`), not bracketed prefixes like `[xxx]: ...`.
 - Use native n8n nodes for every integration and avoid the HTTP Request node whenever a native node exists.
 - Do setup through CLI or API commands with keys already created. Use the Cursor browser only to log in, confirm, or create the keys, because browser automation costs more.
 
