@@ -278,6 +278,46 @@ auditSlackNode(handler, {
   },
 });
 
+if (!fs.existsSync("README.md")) fail("missing README.md");
+if (fs.existsSync("README.md")) {
+  const readme = read("README.md");
+  for (const heading of [
+    "Fluxo",
+    "O que tem aqui",
+    "Pré-requisitos",
+    "Como rodar",
+    "Evidências",
+  ]) {
+    if (!readme.includes(heading)) fail(`README missing ${heading}`);
+  }
+  for (const fact of ["gpt-5-mini", "Airtable", "Slack", "form/chamado"]) {
+    if (!readme.includes(fact)) fail(`README missing ${fact}`);
+  }
+}
+
+if (!fs.existsSync("docs/parte-teorica.html")) fail("missing theoretical html");
+if (fs.existsSync("docs/parte-teorica.html")) {
+  const html = read("docs/parte-teorica.html");
+  for (const heading of [
+    "Processo e problema",
+    "Fluxo atual",
+    "Arquitetura",
+    "Sistemas e APIs",
+    "Função da IA",
+    "Erros e exceções",
+    "Credenciais e dados",
+  ]) {
+    if (!html.includes(heading)) fail(`theory missing ${heading}`);
+  }
+  if (!html.includes("1.000")) fail("theory must state the Airtable free ceiling");
+}
+
+if (!fs.existsSync("docs/decisoes-stack.md")) fail("missing decision log");
+if (fs.existsSync("docs/decisoes-stack.md")) {
+  const decisions = read("docs/decisoes-stack.md");
+  if (!decisions.includes("Discord")) fail("decision log must record why Slack replaced Discord and email");
+}
+
 if (errors.length) {
   console.error(errors.join("\n"));
   process.exit(1);
