@@ -33,6 +33,14 @@ Na credencial `Slack account`, guarde o bot token `xoxb-...` no cofre do n8n. O 
 
 O workflow importado já usa o Google Gemini Chat Model `gemini-2.5-flash` na faixa gratuita. O prompt, o parser e os outros nós não mudam.
 
+### Como as credenciais entram em vigor
+
+As credenciais são criadas no editor do n8n, e os segredos ficam só no banco interno do n8n, protegidos pela `N8N_ENCRYPTION_KEY`. O repositório versiona apenas o nome da credencial selecionada em cada nó, nunca o segredo.
+
+Este workflow usa as credenciais `Gemini account`, `Slack account` e `Postgres account`. Quando você criar uma nova credencial no editor, nada muda na execução até o nó correspondente selecionar essa credencial. Em outras palavras: cadastrar a credencial por si só não altera o workflow já publicado.
+
+A credencial `Redis account` pode ficar salva para um nó Redis futuro, mas ela não é usada neste projeto agora. O queue mode depende do Redis definido no `docker-compose.yml` com `QUEUE_BULL_REDIS_HOST=redis`, sem precisar de um nó Redis no workflow.
+
 ## 5. Preparar o Postgres dos tickets
 
 O schema versionado está em `configs/postgres-schema.sql`. Aplique o arquivo no container Postgres já em execução para criar `triage.tickets` e as views auxiliares, porque scripts de inicialização não rodam de novo em um diretório de dados existente.
