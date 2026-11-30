@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Entregar o repositório da triagem de chamados: n8n sobe local, os workflows importáveis classificam um chamado, gravam no Airtable e avisam o Slack, e a documentação cobre a rubrica de 7,0.
+**Goal:** Entregar o repositório da triagem de chamados: n8n sobe local, os workflows importáveis classificam um chamado, gravam no Postgres e avisam o Slack, e a documentação cobre a rubrica de 7,0.
 
-**Architecture:** O formulário n8n dispara uma execução por chamado. Um IF separa dados incompletos. A Basic LLM Chain devolve um JSON fixo. Outro IF e um Switch escolhem o status. Cada ramo grava um registro no Airtable e, quando a regra pede, publica no Slack usando o nó nativo. Um segundo workflow recebe o Error Trigger.
+**Architecture:** O formulário n8n dispara uma execução por chamado. Um IF separa dados incompletos. A Basic LLM Chain devolve um JSON fixo. Outro IF e um Switch escolhem o status. Cada ramo grava uma linha em `triage.tickets` no Postgres e, quando a regra pede, publica no Slack usando o nó nativo. Um segundo workflow recebe o Error Trigger.
 
-**Tech Stack:** n8n self-hosted (Docker Compose), Airtable Free, Google Gemini Chat Model `gemini-2.5-flash`, nó nativo do Slack (credencial `Slack account`, canal privado em `SLACK_CHANNEL`), Node.js para os validadores.
+**Tech Stack:** n8n self-hosted (Docker Compose), Postgres local (`triage.tickets`), Google Gemini Chat Model `gemini-2.5-flash`, nó nativo do Slack (credencial `Slack account`, canal privado em `SLACK_CHANNEL`), Node.js para os validadores.
 
 ## Global Constraints
 
@@ -15,14 +15,14 @@
 - Uma chamada de IA. Nó raiz: Basic LLM Chain. Sub-nó: Google Gemini Chat Model `gemini-2.5-flash`. Parser: Structured Output Parser.
 - Construção, testes, JSON exportado e prints usam o Gemini gratuito.
 - Antes do vídeo, o autor poderá selecionar um modelo pago do Gemini no mesmo nó e credencial para reduzir o risco de HTTP 429.
-- Airtable: base `Support Triage`, tabela `Tickets`, uma criação por execução, sem busca e sem update.
+- Postgres: schema `triage`, tabela `tickets`, uma inserção por execução, sem busca e sem update.
 - Status: `Incomplete`, `Manual_Review`, `Urgent`, `Routed`, `Queued`, `Error`.
 - `confidence` menor que 0.6, ou `category` `other`, grava `Manual_Review` e não chama o Slack.
 - `high` grava `Urgent` e o Slack começa com `URGENT`. `medium` grava `Routed` e cita `responsible_team`. `low` grava `Queued` e não chama o Slack.
-- O prompt recebe `name`, `subject` e `message`. O e-mail fica só no Airtable. O Slack não recebe `Email` nem `Message`.
+- O prompt recebe `name`, `subject` e `message`. O e-mail fica só no Postgres. O Slack não recebe `Email` nem `Message`.
 - Protocolo: `SUP-` + id da execução.
 - Credenciais só no cofre do n8n. O repositório não contém chave, token nem URL de webhook.
-- Airtable e Slack são os dois sistemas externos. O Gemini cumpre a etapa de IA.
+- Postgres e Slack são os sistemas usados pela automação. O Gemini cumpre a etapa de IA.
 - Sem AI Agent, memória, base vetorial, Gmail, Tally, Discord ou túnel.
 - Não criar commit git salvo pedido explícito do usuário nesta sessão.
 - O vídeo não é arquivo do repositório. Quem grava é o autor, com o roteiro da spec.
@@ -32,7 +32,7 @@
 - `docker-compose.yml` sobe o n8n.
 - `.env.example` lista variáveis vazias. `.gitignore` impede o `.env` real e o volume local.
 - `configs/triage-prompt.md` é o prompt e o schema.
-- `configs/airtable-schema.md` é a tabela.
+- `configs/postgres-schema.sql` é o schema da persistência.
 - `configs/form.md` é o formulário.
 - `n8n/ticket-triage.json` é o workflow principal, já com o nó do Gemini.
 - `n8n/error-handler.json` é o Error Trigger.
@@ -56,7 +56,7 @@
 
 **Interfaces:**
 - Consumes: nada.
-- Produces: n8n em `http://localhost:5678` quando o usuário rodar o compose. Variáveis `GEMINI_API_KEY`, `AIRTABLE_TOKEN`, `AIRTABLE_BASE_ID`, `AIRTABLE_TABLE_ID`, `SLACK_CHANNEL`.
+- Produces: n8n em `http://localhost:5678` quando o usuário rodar o compose. Variáveis `N8N_HOST`, `N8N_PORT`, `N8N_PROTOCOL`, `WEBHOOK_URL`, `N8N_ENCRYPTION_KEY`, `GEMINI_API_KEY`, `SLACK_CHANNEL`, `SLACK_BOT_TOKEN`.
 
 - [ ] **Step 1: Write the failing check**
 
@@ -82,11 +82,14 @@ if (fs.existsSync("docker-compose.yml")) {
 if (fs.existsSync(".env.example")) {
   const env = read(".env.example");
   for (const key of [
+    "N8N_HOST",
+    "N8N_PORT",
+    "N8N_PROTOCOL",
+    "WEBHOOK_URL",
+    "N8N_ENCRYPTION_KEY",
     "GEMINI_API_KEY",
-    "AIRTABLE_TOKEN",
-    "AIRTABLE_BASE_ID",
-    "AIRTABLE_TABLE_ID",
     "SLACK_CHANNEL",
+    "SLACK_BOT_TOKEN",
   ]) {
     if (!env.includes(`${key}=`)) fail(`env missing ${key}`);
   }
@@ -145,11 +148,10 @@ N8N_HOST=localhost
 N8N_PORT=5678
 N8N_PROTOCOL=http
 WEBHOOK_URL=http://localhost:5678/
+N8N_ENCRYPTION_KEY=
 GEMINI_API_KEY=
-AIRTABLE_TOKEN=
-AIRTABLE_BASE_ID=
-AIRTABLE_TABLE_ID=
 SLACK_CHANNEL=
+SLACK_BOT_TOKEN=
 ```
 
 `.gitignore`:
@@ -169,18 +171,18 @@ Expected: `scaffold ok` and exit 0.
 
 ---
 
-### Task 2: Contratos do formulário, do prompt e do Airtable
+### Task 2: Contratos do formulário, do prompt e do Postgres
 
 **Files:**
 - Create: `configs/form.md`
 - Create: `configs/triage-prompt.md`
-- Create: `configs/airtable-schema.md`
+- Create: `configs/postgres-schema.sql`
 - Modify: `scripts/validate-delivery.mjs`
 - Test: `node scripts/validate-delivery.mjs`
 
 **Interfaces:**
 - Consumes: o script da Task 1.
-- Produces: enums `access|billing|order|technical|other`, `high|medium|low`, `positive|neutral|negative`, `access|billing|sales|support`, e os status do Airtable. O workflow da Task 3 copia esses valores sem renomear.
+- Produces: enums `access|billing|order|technical|other`, `high|medium|low`, `positive|neutral|negative`, `access|billing|sales|support`, e os status gravados no Postgres. O workflow da Task 3 copia esses valores sem renomear.
 
 - [ ] **Step 1: Extend the check so it fails on missing contracts**
 
@@ -190,7 +192,7 @@ Acrescentar ao final de `scripts/validate-delivery.mjs`, antes do `if (errors.le
 for (const path of [
   "configs/form.md",
   "configs/triage-prompt.md",
-  "configs/airtable-schema.md",
+  "configs/postgres-schema.sql",
 ]) {
   if (!fs.existsSync(path)) fail(`missing ${path}`);
 }
@@ -229,17 +231,15 @@ if (fs.existsSync("configs/triage-prompt.md")) {
   }
 }
 
-if (fs.existsSync("configs/airtable-schema.md")) {
-  const schema = read("configs/airtable-schema.md");
-  for (const status of [
-    "Incomplete",
+if (fs.existsSync("configs/postgres-schema.sql")) {
+  const schema = read("configs/postgres-schema.sql");
+  for (const piece of [
+    "CREATE SCHEMA IF NOT EXISTS triage;",
+    "CREATE TABLE IF NOT EXISTS triage.tickets",
     "Manual_Review",
-    "Urgent",
-    "Routed",
-    "Queued",
-    "Error",
+    "CREATE OR REPLACE VIEW triage.urgent AS",
   ]) {
-    if (!schema.includes(status)) fail(`schema missing ${status}`);
+    if (!schema.includes(piece)) fail(`schema missing ${piece}`);
   }
 }
 ```
@@ -265,7 +265,7 @@ Expected: exit 1, `missing configs/form.md`.
 
 ```text
 You are a support triage assistant. Return only JSON that matches the schema.
-Read the ticket below. Do not send the requester email to the model. The email stays in Airtable.
+Read the ticket below. Do not send the requester email to the model. The email stays in Postgres.
 
 Name: {{name}}
 Subject: {{subject}}
@@ -310,7 +310,7 @@ Use low for praise or a minor suggestion.
 }
 ```
 
-`configs/airtable-schema.md` descreve a base `Support Triage`, a tabela `Tickets`, uma criação por execução, e os campos `Protocol`, `Name`, `Email`, `Subject`, `Message`, `Category`, `Priority`, `Sentiment`, `Summary`, `Responsible_Team`, `Draft_Reply`, `Confidence`, `Status`, `Execution_Id`, `Error_Detail`, `Created_At`. `Status` lista os seis valores. As views são Urgent, Manual review, Queue e Errors. O token usa `data.records:read`, `data.records:write` e `schema.bases:read`, só nessa base.
+`configs/postgres-schema.sql` descreve o schema `triage`, a tabela `tickets`, uma inserção por execução, e as colunas `protocol`, `execution_id`, `name`, `email`, `subject`, `message`, `category`, `priority`, `sentiment`, `summary`, `responsible_team`, `draft_reply`, `confidence`, `status`, `error_detail`, `created_at`. `status` lista os seis valores. As views são `triage.urgent`, `triage.manual_review`, `triage.queue` e `triage.errors`.
 
 - [ ] **Step 4: Run the check again**
 
@@ -365,7 +365,7 @@ assertWorkflow("n8n/ticket-triage.json", [
   "n8n-nodes-base.formTrigger",
   "n8n-nodes-base.if",
   "n8n-nodes-base.switch",
-  "n8n-nodes-base.airtable",
+  "n8n-nodes-base.postgres",
   "n8n-nodes-base.slack",
   "n8n-nodes-base.form",
   "@n8n/n8n-nodes-langchain.chainLlm",
@@ -389,7 +389,7 @@ assertWorkflow("n8n/error-handler.json", [
 ]);
 ```
 
-A validação também recusa qualquer `n8n-nodes-base.httpRequest` nos dois workflows e exige o nó nativo do Slack (`resource` `message`, `operation` `post`, `authentication` `accessToken`, credencial `Slack account`, canal via `$env.SLACK_CHANNEL`).
+A validação também recusa qualquer `n8n-nodes-base.httpRequest` nos dois workflows, recusa referências a Airtable e exige o nó nativo do Slack (`resource` `message`, `operation` `post`, `authentication` `accessToken`, credencial `Slack account`, canal via `$env.SLACK_CHANNEL`).
 
 - [ ] **Step 2: Run the check and confirm it fails**
 
@@ -404,17 +404,17 @@ Montar um JSON que o n8n importa. Nomes dos nós, nesta ordem de execução:
 1. `Form Trigger`, path `chamado`, sem autenticação, `responseMode` quando o workflow termina. Campos `name`, `email`, `subject`, `message` com os labels Nome, E-mail, Assunto, Mensagem. Todos obrigatórios.
 2. `Normalize`, nó Set/Edit Fields. `Protocol` = `SUP-{{ $execution.id }}`. `Execution_Id` = `{{ $execution.id }}`. Copiar `name`, `email`, `subject`, `message`.
 3. `Required fields`, IF. Verdadeiro só quando os quatro campos, depois de `trim`, têm tamanho maior que zero.
-4. Ramo falso: `Airtable Incomplete`, operação create, `Status` = `Incomplete`. Depois `Form Ending Incomplete`, título `Chamado incompleto`, mensagem com o protocolo.
+4. Ramo falso: `Postgres Incomplete`, operação insert, `status` = `Incomplete`. Depois `Form Ending Incomplete`, título `Chamado incompleto`, mensagem com o protocolo.
 5. Ramo verdadeiro: `Classify`, Basic LLM Chain, prompt de `configs/triage-prompt.md` com `name`, `subject` e `message`. Sem `email` no prompt. `onError` = continue. A saída de erro não conecta no IF de confiança.
 6. Sub-nó `Gemini Chat Model`, modelo `gemini-2.5-flash`, credencial nomeada `Gemini account`.
 7. Sub-nó `Structured Output Parser` com o schema da Task 2.
-8. Saída de erro da Chain: `Airtable Error`, `Status` = `Error`, `Error_Detail` com a mensagem do erro. Depois `Form Ending Error`: `Chamado registrado para revisão técnica` e o protocolo.
+8. Saída de erro da Chain: `Postgres Error`, `status` = `Error`, `error_detail` com a mensagem do erro. Depois `Form Ending Error`: `Chamado registrado para revisão técnica` e o protocolo.
 9. `Needs review`, IF. Verdadeiro quando `confidence < 0.6` ou `category` é `other`.
-10. Ramo verdadeiro: `Airtable Manual Review`, `Status` = `Manual_Review`, sem HTTP. Depois `Form Ending Review`.
+10. Ramo verdadeiro: `Postgres Manual Review`, `status` = `Manual_Review`, sem HTTP. Depois `Form Ending Review`.
 11. `Route priority`, Switch com regras `high`, `medium`, `low` sobre `priority`.
-12. `high`: `Airtable Urgent` com `Status` `Urgent`, depois `Slack Urgent`, nó nativo do Slack (`n8n-nodes-base.slack`, `authentication` `accessToken`, credencial `Slack account`, canal por `={{ $env.SLACK_CHANNEL }}` em modo `name`). Texto começa em `URGENT`, com protocolo, prioridade, `responsible_team`, resumo e o link `https://airtable.com/{{baseId}}/{{tableId}}/{{recordId}}` vindo do nó Airtable. Sem email e sem mensagem original. Depois `Form Ending Urgent`.
-13. `medium`: `Airtable Routed`, `Status` `Routed`, `Slack Routed` (mesmo nó nativo e credencial) citando `responsible_team`, `Form Ending Routed`.
-14. `low`: `Airtable Queued`, `Status` `Queued`, sem HTTP, `Form Ending Queued`.
+12. `high`: `Postgres Urgent` com `status` `Urgent`, depois `Slack Urgent`, nó nativo do Slack (`n8n-nodes-base.slack`, `authentication` `accessToken`, credencial `Slack account`, canal por `={{ $env.SLACK_CHANNEL }}` em modo `name`). Texto começa em `URGENT`, com protocolo, prioridade, `responsible_team`, resumo e `Execution ID`. Sem email e sem mensagem original. Depois `Form Ending Urgent`.
+13. `medium`: `Postgres Routed`, `status` `Routed`, `Slack Routed` (mesmo nó nativo e credencial) citando `responsible_team`, `Form Ending Routed`.
+14. `low`: `Postgres Queued`, `status` `Queued`, sem HTTP, `Form Ending Queued`.
 
 Cada Form Ending mostra o protocolo e o `Status`. Os ramos são exclusivos: um envio executa um único Form Ending.
 
@@ -461,7 +461,7 @@ if (fs.existsSync("README.md")) {
   ]) {
     if (!readme.includes(heading)) fail(`README missing ${heading}`);
   }
-  for (const fact of ["gemini-2.5-flash", "Airtable", "Slack", "form/ticket"]) {
+  for (const fact of ["gemini-2.5-flash", "Postgres", "Slack", "form/ticket"]) {
     if (!readme.includes(fact)) fail(`README missing ${fact}`);
   }
 }
@@ -480,7 +480,7 @@ if (fs.existsSync("docs/parte-teorica.html")) {
   ]) {
     if (!html.includes(heading)) fail(`theory missing ${heading}`);
   }
-  if (!html.includes("1.000")) fail("theory must state the Airtable free ceiling");
+  if (!html.includes("triage.tickets")) fail("theory must mention triage.tickets");
 }
 
 if (!fs.existsSync("docs/decisoes-stack.md")) fail("missing decision log");
@@ -494,7 +494,7 @@ Expected: exit 1, `missing README.md`.
 
 - [ ] **Step 3: Write `docs/decisoes-stack.md`**
 
-Tabela com as linhas da spec: triagem de chamados, formulário n8n, Airtable Free, Chain com parser, Gemini em todo o projeto, campos em inglês, Slack como alerta interno pelo nó nativo, `draft_reply` só no Airtable, Error Trigger separado. A linha do Slack registra a credencial `Slack account`, o bot token somente no cofre do n8n, o canal em `SLACK_CHANNEL` e a equipe nomeada na mensagem. Cada linha tem escolha, motivo e valor.
+Tabela com as linhas da spec: triagem de chamados, formulário n8n, Postgres local (`triage.tickets`), Chain com parser, Gemini em todo o projeto, campos em inglês, Slack como alerta interno pelo nó nativo, `draft_reply` no Postgres, Error Trigger separado. A linha do Slack registra a credencial `Slack account`, o bot token somente no cofre do n8n, o canal em `SLACK_CHANNEL` e a equipe nomeada na mensagem. Cada linha tem escolha, motivo e valor.
 
 - [ ] **Step 4: Write `n8n/SETUP-WORKFLOW.md`**
 
@@ -503,20 +503,20 @@ Passos literais:
 1. `copy .env.example .env` e `docker compose up -d`.
 2. Abrir `http://localhost:5678` e criar a conta local.
 3. Importar `n8n/error-handler.json` e `n8n/ticket-triage.json`.
-4. Criar as credenciais `Gemini account`, `Airtable account` e `Slack account` (bot token `xoxb-...` no cofre do n8n, com os escopos `chat:write` e, se necessário, `channels:read`) na UI.
-5. No Airtable, criar a base e a tabela como em `configs/airtable-schema.md`. Colar base id e table id na credencial ou nos campos do nó, sem commitar esses ids se o usuário não quiser a base pública. Ids de base não são chave, mas o token nunca entra no Git.
+4. Criar as credenciais `Gemini account`, `Postgres account` e `Slack account` (bot token `xoxb-...` no cofre do n8n, com os escopos `chat:write` e, se necessário, `channels:read`) na UI.
+5. No Postgres, aplicar `configs/postgres-schema.sql` para criar `triage.tickets` e as views. Configurar essa conexão na credencial `Postgres account`. Nenhuma senha entra no Git.
 6. No workflow principal, em Settings, escolher o error workflow `error-handler`.
 7. Publicar o workflow e abrir `http://localhost:5678/form/ticket`.
 8. Usar `gemini-2.5-flash` nos testes. Antes do vídeo, o autor poderá selecionar um modelo pago do Gemini no mesmo nó e credencial para reduzir o risco de HTTP 429.
 
 - [ ] **Step 5: Write `README.md`**
 
-Guia curto, no formato do módulo anterior: título, um parágrafo, sumário, um diagrama de sequência Mermaid (formulário, n8n, Gemini, Airtable, Slack), tabela do que tem no repositório, pré-requisitos, como rodar apontando para `n8n/SETUP-WORKFLOW.md`, tabela dos seis testes da spec, e a seção Evidências com os seis prints:
+Guia curto, no formato do módulo anterior: título, um parágrafo, sumário, um diagrama de sequência Mermaid (formulário, n8n, Gemini, Postgres, Slack), tabela do que tem no repositório, pré-requisitos, como rodar apontando para `n8n/SETUP-WORKFLOW.md`, tabela dos seis testes da spec, e a seção Evidências com os seis prints:
 
 - `docs/images/print-form.png`
 - `docs/images/print-n8n-workflow.png`
 - `docs/images/print-n8n-execucao.png`
-- `docs/images/print-airtable-ticket.png`
+- `docs/images/print-airtable-ticket.png` (nome legado do print do registro persistido)
 - `docs/images/print-slack-urgent.png`
 - `docs/images/print-erro.png`
 
@@ -524,7 +524,7 @@ Enquanto os arquivos de imagem não existirem, o README deixa o caminho e não i
 
 - [ ] **Step 6: Write `docs/parte-teorica.html`**
 
-HTML simples, em português, com as sete seções que o validador exige. O texto fala das decisões, não do que é um nó do n8n. Incluir o teto de 1.000 registros e 1.000 chamadas por mês, o fato de cada envio ser uma execução independente, e a divisão dos dados: e-mail só no Airtable, prompt sem e-mail, Slack sem e-mail e sem mensagem integral. O fluxo atual menciona formulário, e-mail e outros canais. A versão entregue automatiza o formulário.
+HTML simples, em português, com as sete seções que o validador exige. O texto fala das decisões, não do que é um nó do n8n. Incluir o fato de cada envio ser uma execução independente, a operação local com n8n, Postgres e Redis, e a divisão dos dados: e-mail só no Postgres, prompt sem e-mail, Slack sem e-mail e sem mensagem integral. O fluxo atual menciona formulário, e-mail e outros canais. A versão entregue automatiza o formulário.
 
 - [ ] **Step 7: Run the check again**
 
@@ -566,7 +566,7 @@ Abrir `http://localhost:5678`, importar os dois JSON e religar credenciais e err
 
 | Caso | Mensagem | Esperado |
 |---|---|---|
-| Urgente | "Minha cobrança foi bloqueada e ninguém responde. Estou indignado." | `Urgent` e Slack com `URGENT` |
+| Urgente | "Minha cobrança foi bloqueada e ninguém responde. Estou indignado." | `Urgent` em `triage.tickets` e Slack com `URGENT` |
 | Encaminhado | "Qual o status do pedido 4821?" | `Routed` e Slack com o time |
 | Fila | "Só passando para agradecer o atendimento de ontem." | `Queued`, sem Slack |
 | Incompleto | Mensagem vazia | `Incomplete`, sem chamada de IA |
@@ -576,7 +576,7 @@ Se o Gemini responder 429, registrar `Error` e repetir uma vez depois de esperar
 
 - [ ] **Step 4: Run the evidence pass on Gemini**
 
-Manter o Google Gemini Chat Model `gemini-2.5-flash` e repetir os cinco casos. No sexto, salvar a chave válida, colocar uma chave inválida, enviar um chamado completo, confirmar `Error` e `Error_Detail`, e devolver a chave válida. Exportar de novo `n8n/ticket-triage.json` com o Gemini ligado.
+Manter o Google Gemini Chat Model `gemini-2.5-flash` e repetir os cinco casos. No sexto, salvar a chave válida, colocar uma chave inválida, enviar um chamado completo, confirmar `Error` e `error_detail`, e devolver a chave válida. Exportar de novo `n8n/ticket-triage.json` com o Gemini ligado.
 
 - [ ] **Step 5: Capture the six prints and the PDF**
 
@@ -584,7 +584,7 @@ Salvar as imagens nos caminhos do README, a partir da execução Gemini. Abrir `
 
 - [ ] **Step 6: Leave the video for the author**
 
-Com os prints prontos, o autor pode selecionar um modelo pago do Gemini no mesmo nó e credencial para reduzir o risco de HTTP 429. Depois, grava até 4 minutos na ordem da spec: problema, canvas, execução urgente ao vivo, JSON do Gemini, erro já executado, Airtable e Slack. Publica no YouTube não listado, Loom ou Drive, e testa o link numa janela anônima. O arquivo não entra no repositório.
+Com os prints prontos, o autor pode selecionar um modelo pago do Gemini no mesmo nó e credencial para reduzir o risco de HTTP 429. Depois, grava até 4 minutos na ordem da spec: problema, canvas, execução urgente ao vivo, JSON do Gemini, erro já executado, Postgres e Slack. Publica no YouTube não listado, Loom ou Drive, e testa o link numa janela anônima. O arquivo não entra no repositório.
 
 - [ ] **Step 7: Final check**
 
