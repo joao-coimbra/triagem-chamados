@@ -409,7 +409,7 @@ const evidenceImages = [
   "print-form.png",
   "print-n8n-workflow.png",
   "print-n8n-execucao.png",
-  "print-airtable-ticket.png",
+  "print-postgres-ticket.png",
   "print-slack-urgent.png",
   "print-erro.png",
 ];

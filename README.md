@@ -96,16 +96,16 @@ Os testes e o JSON versionado usam a faixa gratuita do `gemini-2.5-flash`. Antes
 
 ## Evidências
 
-Capturas de uma execução real na faixa gratuita do `gemini-2.5-flash`, com Slack conectado e persistência local. A captura do Airtable abaixo pertence ao armazenamento anterior e não representa a tela atual dos tickets.
+Capturas atuais da pilha local com persistência em `triage.tickets`. Quando uma tela não pôde ser aberta com segurança nesta sessão, a imagem registra o bloqueio em vez de simular a evidência.
 
 | Evidência | Arquivo |
 |---|---|
 | Formulário em `/form/ticket` | [print-form.png](docs/images/print-form.png) |
 | Canvas do workflow `ticket-triage` | [print-n8n-workflow.png](docs/images/print-n8n-workflow.png) |
-| Execução concluída com sucesso | [print-n8n-execucao.png](docs/images/print-n8n-execucao.png) |
-| Registro urgente no Airtable (armazenamento anterior) | [print-airtable-ticket.png](docs/images/print-airtable-ticket.png) |
-| Alerta `URGENT` no Slack | [print-slack-urgent.png](docs/images/print-slack-urgent.png) |
-| Registro `Error` com `Error_Detail` | [print-erro.png](docs/images/print-erro.png) |
+| Execuções reais no n8n | [print-n8n-execucao.png](docs/images/print-n8n-execucao.png) |
+| Registro urgente no Postgres (`triage.tickets`) | [print-postgres-ticket.png](docs/images/print-postgres-ticket.png) |
+| Situação da captura do alerta `URGENT` no Slack | [print-slack-urgent.png](docs/images/print-slack-urgent.png) |
+| Workflow `error-handler` publicado | [print-erro.png](docs/images/print-erro.png) |
 
 ![Formulário](docs/images/print-form.png)
 
@@ -113,10 +113,10 @@ Capturas de uma execução real na faixa gratuita do `gemini-2.5-flash`, com Sla
 
 ![Execução no n8n](docs/images/print-n8n-execucao.png)
 
-![Registro urgente no Airtable da versão anterior](docs/images/print-airtable-ticket.png)
+![Registro urgente no Postgres](docs/images/print-postgres-ticket.png)
 
-![Alerta urgente no Slack](docs/images/print-slack-urgent.png)
+![Situação da captura do Slack](docs/images/print-slack-urgent.png)
 
-![Registro de erro do armazenamento anterior](docs/images/print-erro.png)
+![Workflow de erro publicado](docs/images/print-erro.png)
 
 A parte teórica em PDF está em [docs/Arquitetura-Triagem-Chamados.pdf](docs/Arquitetura-Triagem-Chamados.pdf).
