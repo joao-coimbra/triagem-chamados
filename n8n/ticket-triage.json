@@ -39,10 +39,10 @@
           "assignments": [
             { "id": "a1", "name": "Protocol", "value": "=SUP-{{ $execution.id }}", "type": "string" },
             { "id": "a2", "name": "Execution_Id", "value": "={{ $execution.id }}", "type": "string" },
-            { "id": "a3", "name": "name", "value": "={{ $json.name }}", "type": "string" },
-            { "id": "a4", "name": "email", "value": "={{ $json.email }}", "type": "string" },
-            { "id": "a5", "name": "subject", "value": "={{ $json.subject }}", "type": "string" },
-            { "id": "a6", "name": "message", "value": "={{ $json.message }}", "type": "string" }
+            { "id": "a3", "name": "name", "value": "={{ $json.name ?? $json['Nome'] }}", "type": "string" },
+            { "id": "a4", "name": "email", "value": "={{ $json.email ?? $json['E-mail'] }}", "type": "string" },
+            { "id": "a5", "name": "subject", "value": "={{ $json.subject ?? $json['Assunto'] }}", "type": "string" },
+            { "id": "a6", "name": "message", "value": "={{ $json.message ?? $json['Mensagem'] }}", "type": "string" }
           ]
         },
         "options": { "include": "none" }
