@@ -4,9 +4,9 @@
 
 **Goal:** Entregar o repositório da triagem de chamados: n8n sobe local, os workflows importáveis classificam um chamado, gravam no Airtable e avisam o Slack, e a documentação cobre a rubrica de 7,0.
 
-**Architecture:** O formulário n8n dispara uma execução por chamado. Um IF separa dados incompletos. A Basic LLM Chain devolve um JSON fixo. Outro IF e um Switch escolhem o status. Cada ramo grava um registro no Airtable e, quando a regra pede, faz um POST no Slack. Um segundo workflow recebe o Error Trigger.
+**Architecture:** O formulário n8n dispara uma execução por chamado. Um IF separa dados incompletos. A Basic LLM Chain devolve um JSON fixo. Outro IF e um Switch escolhem o status. Cada ramo grava um registro no Airtable e, quando a regra pede, publica no Slack usando o nó nativo. Um segundo workflow recebe o Error Trigger.
 
-**Tech Stack:** n8n self-hosted (Docker Compose), Airtable Free, OpenAI `gpt-5-mini` na entrega, Gemini gratuito só na construção, Slack incoming webhook, Node.js para os validadores.
+**Tech Stack:** n8n self-hosted (Docker Compose), Airtable Free, OpenAI `gpt-5-mini` na entrega, Gemini gratuito só na construção, nó nativo do Slack (credencial `Slack account`, canal em `SLACK_CHANNEL`), Node.js para os validadores.
 
 ## Global Constraints
 
@@ -56,7 +56,7 @@
 
 **Interfaces:**
 - Consumes: nada.
-- Produces: n8n em `http://localhost:5678` quando o usuário rodar o compose. Variáveis `GEMINI_API_KEY`, `OPENAI_API_KEY`, `AIRTABLE_TOKEN`, `AIRTABLE_BASE_ID`, `AIRTABLE_TABLE_ID`, `SLACK_WEBHOOK_URL`.
+- Produces: n8n em `http://localhost:5678` quando o usuário rodar o compose. Variáveis `GEMINI_API_KEY`, `OPENAI_API_KEY`, `AIRTABLE_TOKEN`, `AIRTABLE_BASE_ID`, `AIRTABLE_TABLE_ID`, `SLACK_CHANNEL`.
 
 - [ ] **Step 1: Write the failing check**
 
@@ -87,12 +87,13 @@ if (fs.existsSync(".env.example")) {
     "AIRTABLE_TOKEN",
     "AIRTABLE_BASE_ID",
     "AIRTABLE_TABLE_ID",
-    "SLACK_WEBHOOK_URL",
+    "SLACK_CHANNEL",
   ]) {
     if (!env.includes(`${key}=`)) fail(`env missing ${key}`);
   }
   if (/sk-[A-Za-z0-9]/.test(env)) fail("env example contains an OpenAI key");
   if (/hooks\.slack\.com\/services\/T/.test(env)) fail("env example contains a Slack webhook");
+  if (/xoxb-/.test(env)) fail("env example contains a Slack bot token");
 }
 
 if (fs.existsSync(".gitignore")) {
@@ -151,7 +152,7 @@ OPENAI_API_KEY=
 AIRTABLE_TOKEN=
 AIRTABLE_BASE_ID=
 AIRTABLE_TABLE_ID=
-SLACK_WEBHOOK_URL=
+SLACK_CHANNEL=
 ```
 
 `.gitignore`:
@@ -343,7 +344,7 @@ for (const path of ["n8n/ticket-triage.json", "n8n/error-handler.json"]) {
   if (!fs.existsSync(path)) fail(`missing ${path}`);
 }
 
-const secret = /sk-[A-Za-z0-9]{8,}|pat[A-Za-z0-9]{8,}|hooks\.slack\.com\/services\/T[A-Z0-9]+\/B/;
+const secret = /sk-[A-Za-z0-9]{8,}|pat[A-Za-z0-9]{8,}|hooks\.slack\.com\/services\/T[A-Z0-9]+\/B|xoxb-[A-Za-z0-9-]{8,}/;
 
 function assertWorkflow(path, required) {
   if (!fs.existsSync(path)) return;
@@ -368,7 +369,7 @@ assertWorkflow("n8n/ticket-triage.json", [
   "n8n-nodes-base.if",
   "n8n-nodes-base.switch",
   "n8n-nodes-base.airtable",
-  "n8n-nodes-base.httpRequest",
+  "n8n-nodes-base.slack",
   "n8n-nodes-base.form",
   "@n8n/n8n-nodes-langchain.chainLlm",
   "@n8n/n8n-nodes-langchain.lmChatOpenAi",
@@ -387,9 +388,11 @@ assertWorkflow("n8n/ticket-triage.json", [
 assertWorkflow("n8n/error-handler.json", [
   "error-handler",
   "n8n-nodes-base.errorTrigger",
-  "n8n-nodes-base.httpRequest",
+  "n8n-nodes-base.slack",
 ]);
 ```
+
+A validação também recusa qualquer `n8n-nodes-base.httpRequest` nos dois workflows e exige o nó nativo do Slack (`resource` `message`, `operation` `post`, `authentication` `accessToken`, credencial `Slack account`, canal via `$env.SLACK_CHANNEL`).
 
 - [ ] **Step 2: Run the check and confirm it fails**
 
@@ -412,8 +415,8 @@ Montar um JSON que o n8n importa. Nomes dos nós, nesta ordem de execução:
 9. `Needs review`, IF. Verdadeiro quando `confidence < 0.6` ou `category` é `other`.
 10. Ramo verdadeiro: `Airtable Manual Review`, `Status` = `Manual_Review`, sem HTTP. Depois `Form Ending Review`.
 11. `Route priority`, Switch com regras `high`, `medium`, `low` sobre `priority`.
-12. `high`: `Airtable Urgent` com `Status` `Urgent`, depois `Slack Urgent`, HTTP Request POST na credencial `Slack webhook`. Corpo JSON com `text` começando em `URGENT`, mais protocolo, prioridade, time, resumo e o link `https://airtable.com/{{baseId}}/{{tableId}}/{{recordId}}` vindo do nó Airtable. Sem email e sem mensagem original. Depois `Form Ending Urgent`.
-13. `medium`: `Airtable Routed`, `Status` `Routed`, `Slack Routed` citando `responsible_team`, `Form Ending Routed`.
+12. `high`: `Airtable Urgent` com `Status` `Urgent`, depois `Slack Urgent`, nó nativo do Slack (`n8n-nodes-base.slack`, `authentication` `accessToken`, credencial `Slack account`, canal por `={{ $env.SLACK_CHANNEL }}` em modo `name`). Texto começa em `URGENT`, com protocolo, prioridade, `responsible_team`, resumo e o link `https://airtable.com/{{baseId}}/{{tableId}}/{{recordId}}` vindo do nó Airtable. Sem email e sem mensagem original. Depois `Form Ending Urgent`.
+13. `medium`: `Airtable Routed`, `Status` `Routed`, `Slack Routed` (mesmo nó nativo e credencial) citando `responsible_team`, `Form Ending Routed`.
 14. `low`: `Airtable Queued`, `Status` `Queued`, sem HTTP, `Form Ending Queued`.
 
 Cada Form Ending mostra o protocolo e o `Status`. Os ramos são exclusivos: um envio executa um único Form Ending.
@@ -422,7 +425,7 @@ Não colocar chave dentro do JSON. A credencial aparece pelo nome.
 
 - [ ] **Step 4: Build `n8n/error-handler.json`**
 
-Nó `Error Trigger` ligado a `Slack Error`, HTTP Request POST na mesma credencial `Slack webhook`. O texto leva o nome do workflow, o id da execução e a mensagem de erro. Em `ticket-triage`, `settings.errorWorkflow` aponta para `error-handler` pelo nome. Se o import do n8n exigir o id interno, o `SETUP-WORKFLOW.md` manda religar o error workflow na UI depois do import.
+Nó `Error Trigger` ligado a `Slack Error`, nó nativo do Slack (`n8n-nodes-base.slack`, `authentication` `accessToken`, credencial `Slack account`, canal por `={{ $env.SLACK_CHANNEL }}`). O texto leva o nome do workflow, o id da execução e a mensagem de erro. Em `ticket-triage`, `settings.errorWorkflow` aponta para `error-handler` pelo nome. Se o import do n8n exigir o id interno, o `SETUP-WORKFLOW.md` manda religar o error workflow na UI depois do import.
 
 - [ ] **Step 5: Run the check again**
 
@@ -507,7 +510,7 @@ Passos literais:
 1. `copy .env.example .env` e `docker compose up -d`.
 2. Abrir `http://localhost:5678` e criar a conta local.
 3. Importar `n8n/error-handler.json` e `n8n/ticket-triage.json`.
-4. Criar as credenciais `OpenAI account`, `Airtable account` e `Slack webhook` na UI. Para os testes de construção, criar também `Gemini account` e trocar só o sub-nó de chat. Antes do export final, voltar o sub-nó para `gpt-5-mini`.
+4. Criar as credenciais `OpenAI account`, `Airtable account` e `Slack account` (bot token `xoxb-...` no cofre do n8n, com os escopos `chat:write` e, se necessário, `channels:read`) na UI. Para os testes de construção, criar também `Gemini account` e trocar só o sub-nó de chat. Antes do export final, voltar o sub-nó para `gpt-5-mini`.
 5. No Airtable, criar a base e a tabela como em `configs/airtable-schema.md`. Colar base id e table id na credencial ou nos campos do nó, sem commitar esses ids se o usuário não quiser a base pública. Ids de base não são chave, mas o token nunca entra no Git.
 6. No workflow principal, em Settings, escolher o error workflow `error-handler`.
 7. Publicar o workflow e abrir `http://localhost:5678/form/chamado`.

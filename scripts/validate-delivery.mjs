@@ -22,12 +22,13 @@ if (fs.existsSync(".env.example")) {
     "AIRTABLE_TOKEN",
     "AIRTABLE_BASE_ID",
     "AIRTABLE_TABLE_ID",
-    "SLACK_WEBHOOK_URL",
+    "SLACK_CHANNEL",
   ]) {
     if (!env.includes(`${key}=`)) fail(`env missing ${key}`);
   }
   if (/sk-[A-Za-z0-9]/.test(env)) fail("env example contains an OpenAI key");
   if (/hooks\.slack\.com\/services\/T/.test(env)) fail("env example contains a Slack webhook");
+  if (/xoxb-/.test(env)) fail("env example contains a Slack bot token");
 }
 
 if (fs.existsSync(".gitignore")) {
@@ -95,9 +96,9 @@ for (const path of ["n8n/ticket-triage.json", "n8n/error-handler.json"]) {
   if (!fs.existsSync(path)) fail(`missing ${path}`);
 }
 
-const secret = /sk-[A-Za-z0-9]{8,}|pat[A-Za-z0-9]{8,}|hooks\.slack\.com\/services\/T[A-Z0-9]+\/B/;
+const secret = /sk-[A-Za-z0-9]{8,}|pat[A-Za-z0-9]{8,}|hooks\.slack\.com\/services\/T[A-Z0-9]+\/B|xoxb-[A-Za-z0-9-]{8,}/;
 
-function assertWorkflow(path, required) {
+function assertWorkflow(path, required, forbidden = []) {
   if (!fs.existsSync(path)) return;
   const raw = read(path);
   if (secret.test(raw)) fail(`${path} contains a secret`);
@@ -112,35 +113,42 @@ function assertWorkflow(path, required) {
   for (const piece of required) {
     if (!blob.includes(piece)) fail(`${path} missing ${piece}`);
   }
+  for (const piece of forbidden) {
+    if (blob.includes(piece)) fail(`${path} must not contain ${piece}`);
+  }
 }
 
-assertWorkflow("n8n/ticket-triage.json", [
-  "ticket-triage",
-  "n8n-nodes-base.formTrigger",
-  "n8n-nodes-base.if",
-  "n8n-nodes-base.switch",
-  "n8n-nodes-base.airtable",
-  "n8n-nodes-base.httpRequest",
-  "n8n-nodes-base.form",
-  "@n8n/n8n-nodes-langchain.chainLlm",
-  "@n8n/n8n-nodes-langchain.lmChatOpenAi",
-  "@n8n/n8n-nodes-langchain.outputParserStructured",
-  "gpt-5-mini",
-  "SUP-{{ $execution.id }}",
-  "chamado",
-  "Incomplete",
-  "Manual_Review",
-  "Urgent",
-  "Routed",
-  "Queued",
-  "Error",
-]);
+assertWorkflow(
+  "n8n/ticket-triage.json",
+  [
+    "ticket-triage",
+    "n8n-nodes-base.formTrigger",
+    "n8n-nodes-base.if",
+    "n8n-nodes-base.switch",
+    "n8n-nodes-base.airtable",
+    "n8n-nodes-base.slack",
+    "n8n-nodes-base.form",
+    "@n8n/n8n-nodes-langchain.chainLlm",
+    "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+    "@n8n/n8n-nodes-langchain.outputParserStructured",
+    "gpt-5-mini",
+    "SUP-{{ $execution.id }}",
+    "chamado",
+    "Incomplete",
+    "Manual_Review",
+    "Urgent",
+    "Routed",
+    "Queued",
+    "Error",
+  ],
+  ["n8n-nodes-base.httpRequest"],
+);
 
-assertWorkflow("n8n/error-handler.json", [
-  "error-handler",
-  "n8n-nodes-base.errorTrigger",
-  "n8n-nodes-base.httpRequest",
-]);
+assertWorkflow(
+  "n8n/error-handler.json",
+  ["error-handler", "n8n-nodes-base.errorTrigger", "n8n-nodes-base.slack"],
+  ["n8n-nodes-base.httpRequest"],
+);
 
 function parseWorkflow(path) {
   if (!fs.existsSync(path)) return null;
@@ -177,51 +185,93 @@ if (triage) {
   }
 }
 
-function auditSlackHttp(workflow, { label, required }) {
+function auditSlackNode(workflow, { label, nodeName, textRules }) {
   if (!workflow) return;
-  const httpNodes = (workflow.nodes || []).filter(
-    (n) => n.type === "n8n-nodes-base.httpRequest",
+  const matches = (workflow.nodes || []).filter(
+    (n) => n.type === "n8n-nodes-base.slack" && n.name === nodeName,
   );
-  for (const node of httpNodes) {
-    const credName = node.credentials?.httpHeaderAuth?.name;
-    if (credName !== "Slack webhook") {
-      fail(
-        `${label} http node ${node.name} must use credential "Slack webhook"`,
-      );
+  if (matches.length === 0) {
+    fail(`${label} missing Slack node ${nodeName}`);
+    return;
+  }
+  if (matches.length > 1) {
+    fail(`${label} has duplicate Slack node ${nodeName}`);
+    return;
+  }
+  const node = matches[0];
+  const p = node.parameters || {};
+  if (p.authentication !== "accessToken") {
+    fail(`${label} ${nodeName} authentication must be accessToken`);
+  }
+  if (p.resource !== "message") {
+    fail(`${label} ${nodeName} resource must be message`);
+  }
+  if (p.operation !== "post") {
+    fail(`${label} ${nodeName} operation must be post`);
+  }
+  if (p.select !== "channel") {
+    fail(`${label} ${nodeName} select must be channel`);
+  }
+  const channelId = p.channelId || {};
+  if (channelId.mode !== "name") {
+    fail(`${label} ${nodeName} channelId.mode must be name`);
+  }
+  if (typeof channelId.value !== "string" || !channelId.value.includes("$env.SLACK_CHANNEL")) {
+    fail(`${label} ${nodeName} channelId.value must reference $env.SLACK_CHANNEL`);
+  }
+  if (p.messageType !== "text") {
+    fail(`${label} ${nodeName} messageType must be text`);
+  }
+  const text = typeof p.text === "string" ? p.text : "";
+  if (!text) {
+    fail(`${label} ${nodeName} text must be a non-empty string`);
+  }
+  if (typeof text === "string" && typeof text === "object") {
+    fail(`${label} ${nodeName} text must not be a JSON object`);
+  }
+  const bare = text.replace(/^=/, "");
+  if (bare.includes("Email")) {
+    fail(`${label} ${nodeName} text must not include Email`);
+  }
+  if (bare.includes("Normalize').item.json.message")) {
+    fail(`${label} ${nodeName} text must not include the form message field`);
+  }
+  if (textRules?.startsWith && !bare.startsWith(textRules.startsWith)) {
+    fail(`${label} ${nodeName} text must start with ${textRules.startsWith}`);
+  }
+  for (const needle of textRules?.includes || []) {
+    if (!bare.includes(needle)) {
+      fail(`${label} ${nodeName} text missing ${needle}`);
     }
-    const body = node.parameters?.jsonBody || "";
-    if (body.includes("Email")) {
-      fail(`${label} http node ${node.name} body must not include Email`);
-    }
-    if (body.includes("Normalize').item.json.message")) {
-      fail(
-        `${label} http node ${node.name} body must not include the form message field`,
-      );
-    }
-    const needles = required[node.name];
-    if (needles) {
-      for (const needle of needles) {
-        if (!body.includes(needle)) {
-          fail(`${label} http node ${node.name} body missing ${needle}`);
-        }
-      }
-    }
+  }
+  const credName = node.credentials?.slackApi?.name;
+  if (credName !== "Slack account") {
+    fail(`${label} ${nodeName} credential must be named "Slack account"`);
   }
 }
 
-auditSlackHttp(triage, {
+auditSlackNode(triage, {
   label: "ticket-triage",
-  required: {
-    "Slack Urgent": ["URGENT", "responsible_team", "https://airtable.com/"],
-    "Slack Routed": ["responsible_team", "https://airtable.com/"],
+  nodeName: "Slack Urgent",
+  textRules: {
+    startsWith: "URGENT",
+    includes: ["responsible_team", "https://airtable.com/"],
+  },
+});
+auditSlackNode(triage, {
+  label: "ticket-triage",
+  nodeName: "Slack Routed",
+  textRules: {
+    includes: ["responsible_team", "https://airtable.com/"],
   },
 });
 
 const handler = parseWorkflow("n8n/error-handler.json");
-auditSlackHttp(handler, {
+auditSlackNode(handler, {
   label: "error-handler",
-  required: {
-    "Slack Error": ["workflow", "execution", "error"],
+  nodeName: "Slack Error",
+  textRules: {
+    includes: ["workflow", "execution", "error"],
   },
 });
 

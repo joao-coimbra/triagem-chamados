@@ -342,21 +342,21 @@
     {
       "id": "node-slack-urgent",
       "name": "Slack Urgent",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
       "position": [1780, 400],
       "parameters": {
-        "method": "POST",
-        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ ({ text: 'URGENT - Protocolo: ' + $('Normalize').item.json.Protocol + ' - Prioridade: ' + $('Classify').item.json.output.priority + ' - Time: ' + $('Classify').item.json.output.responsible_team + ' - Resumo: ' + $('Classify').item.json.output.summary + ' - Ticket: https://airtable.com/' + $env.AIRTABLE_BASE_ID + '/' + $env.AIRTABLE_TABLE_ID + '/' + $('Airtable Urgent').item.json.id }) }}",
-        "options": {}
+        "authentication": "accessToken",
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": { "__rl": true, "mode": "name", "value": "={{ $env.SLACK_CHANNEL }}" },
+        "messageType": "text",
+        "text": "=URGENT - Protocolo: {{ $('Normalize').item.json.Protocol }} - Prioridade: {{ $('Classify').item.json.output.priority }} - Time (responsible_team): {{ $('Classify').item.json.output.responsible_team }} - Resumo: {{ $('Classify').item.json.output.summary }} - Ticket: https://airtable.com/{{ $env.AIRTABLE_BASE_ID }}/{{ $env.AIRTABLE_TABLE_ID }}/{{ $('Airtable Urgent').item.json.id }}",
+        "otherOptions": {}
       },
       "credentials": {
-        "httpHeaderAuth": { "id": "SLACK_WEBHOOK", "name": "Slack webhook" }
+        "slackApi": { "id": "SLACK_ACCOUNT", "name": "Slack account" }
       }
     },
     {
@@ -410,21 +410,21 @@
     {
       "id": "node-slack-routed",
       "name": "Slack Routed",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
       "position": [1780, 500],
       "parameters": {
-        "method": "POST",
-        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ ({ text: 'Novo chamado para time ' + $('Classify').item.json.output.responsible_team + ' - Protocolo: ' + $('Normalize').item.json.Protocol + ' - Prioridade: ' + $('Classify').item.json.output.priority + ' - Resumo: ' + $('Classify').item.json.output.summary + ' - Ticket: https://airtable.com/' + $env.AIRTABLE_BASE_ID + '/' + $env.AIRTABLE_TABLE_ID + '/' + $('Airtable Routed').item.json.id }) }}",
-        "options": {}
+        "authentication": "accessToken",
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": { "__rl": true, "mode": "name", "value": "={{ $env.SLACK_CHANNEL }}" },
+        "messageType": "text",
+        "text": "=Novo chamado para o time responsible_team={{ $('Classify').item.json.output.responsible_team }} - Protocolo: {{ $('Normalize').item.json.Protocol }} - Prioridade: {{ $('Classify').item.json.output.priority }} - Resumo: {{ $('Classify').item.json.output.summary }} - Ticket: https://airtable.com/{{ $env.AIRTABLE_BASE_ID }}/{{ $env.AIRTABLE_TABLE_ID }}/{{ $('Airtable Routed').item.json.id }}",
+        "otherOptions": {}
       },
       "credentials": {
-        "httpHeaderAuth": { "id": "SLACK_WEBHOOK", "name": "Slack webhook" }
+        "slackApi": { "id": "SLACK_ACCOUNT", "name": "Slack account" }
       }
     },
     {

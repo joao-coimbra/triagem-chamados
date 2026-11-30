@@ -19,7 +19,7 @@ Entregar um case de portfólio com execução estável na apresentação.
 | Persistência | Airtable, plano Free, base `Support Triage`, tabela `Tickets` |
 | IA na construção | Google Gemini Chat Model, faixa gratuita do AI Studio |
 | IA na entrega | OpenAI Chat Model, modelo `gpt-5-mini` |
-| Aviso interno | Slack, incoming webhook, um canal |
+| Aviso interno | Slack, nó nativo do n8n, credencial `Slack account`, um canal (nome em `SLACK_CHANNEL`) |
 | Erro fora dos ramos | Workflow separado com Error Trigger |
 
 O Google AI Plus não paga a Gemini API usada pelo n8n. A construção usa a chave gratuita do AI Studio, em poucas execuções. Prints, JSON exportado e apresentação usam a credencial da OpenAI. O teto de gasto da OpenAI fica em US$ 5 no painel de billing.
@@ -83,7 +83,7 @@ Um chamado segue um único ramo.
 - `priority` `medium`: grava `Routed` e envia Slack citando `responsible_team`.
 - `priority` `low`: grava `Queued` e não envia Slack.
 - Falha da IA, HTTP 429 ou JSON inválido: segue o fluxo, grava `Error` e preenche `Error_Detail`.
-- Falha do Slack depois do registro: o registro permanece. A execução mostra o erro do HTTP Request.
+- Falha do Slack depois do registro: o registro permanece. A execução mostra o erro do nó Slack.
 - Falha do Airtable, ou qualquer erro que derrube a execução: o workflow `error-handler` posta no Slack o id da execução e a mensagem de erro.
 
 ## Airtable
@@ -119,7 +119,7 @@ O token é um Personal Access Token com acesso só a essa base e com os escopos 
 
 ## Slack
 
-Um incoming webhook, apontando para um canal. A URL fica na credencial do n8n. O nó é HTTP Request.
+O usuário pediu o nó nativo do Slack, não o HTTP Request. O bot token (`xoxb-...`) fica na credencial `Slack account` do n8n, com escopo `chat:write`. O nome do canal é lido de `SLACK_CHANNEL` via `={{ $env.SLACK_CHANNEL }}` em modo `name`. Um único canal para toda a triagem.
 
 A mensagem leva `Protocol`, `Priority`, `Responsible_Team`, `Summary` e o link do registro. O link sai da resposta de criação do Airtable, no formato `https://airtable.com/{baseId}/{tableId}/{recordId}`. O fluxo não grava esse link numa coluna. Prioridade alta começa com `URGENT`. Prioridade média nomeia o time. O texto da mensagem é português. A mensagem não leva `Email` nem o texto integral de `Message`.
 
@@ -161,9 +161,9 @@ Ficam no cofre do n8n. O repositório só tem `.env.example`, com valores vazios
 - `AIRTABLE_TOKEN`
 - `AIRTABLE_BASE_ID`
 - `AIRTABLE_TABLE_ID`
-- `SLACK_WEBHOOK_URL`
+- `SLACK_CHANNEL`
 
-O JSON exportado referencia credenciais pelo nome. Não contém chave, token nem URL de webhook.
+O JSON exportado referencia credenciais pelo nome. Não contém chave, token, bot token Slack (`xoxb-...`) nem URL de webhook.
 
 ## Testes
 
@@ -224,7 +224,7 @@ A gravação mostra, nesta ordem: o problema, o canvas, uma execução completa 
 | Chain com parser, sem Agent | Cada chamado é independente e o modelo não escolhe ferramenta | Uma chamada, JSON estável, custo baixo |
 | Gemini na construção, OpenAI na entrega | A cota gratuita do Gemini já quebrou uma demo. O `gpt-5-mini` pago fica para prints e apresentação | O crédito pago não se gasta nos testes |
 | Campos em inglês, texto livre em português | Convenção do projeto anterior | O contrato é estável e a demo continua em português |
-| Slack por webhook | Aviso interno ao time. Discord e e-mail já apareceram em outros módulos | O portfólio mostra uma integração nova, sem OAuth |
+| Slack via nó nativo do n8n | O usuário pediu o nó nativo em vez do HTTP Request. O bot token fica no cofre do n8n, um único canal lido de `SLACK_CHANNEL`. Discord e e-mail já apareceram em outros módulos | A integração é menos frágil que um HTTP Request manual e o JSON exportado continua sem URL ou token |
 | `draft_reply` só no Airtable | Gmail no Docker exige app OAuth | O resultado da IA fica visível sem um ponto frágil na apresentação |
 | Error Trigger separado | Cobre a falha que impede gravar no Airtable | Nenhum erro some sem rastro |
 

@@ -14,21 +14,21 @@
     {
       "id": "node-slack-error",
       "name": "Slack Error",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
       "position": [500, 300],
       "parameters": {
-        "method": "POST",
-        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ ({ text: 'Falha no workflow ' + $json.workflow.name + ' - execution: ' + $json.execution.id + ' - error: ' + (($json.execution && $json.execution.error && ($json.execution.error.message || $json.execution.error)) || 'unknown') }) }}",
-        "options": {}
+        "authentication": "accessToken",
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": { "__rl": true, "mode": "name", "value": "={{ $env.SLACK_CHANNEL }}" },
+        "messageType": "text",
+        "text": "=Falha no workflow {{ $json.workflow.name }} - execution id: {{ $json.execution.id }} - error: {{ ($json.execution && $json.execution.error && ($json.execution.error.message || $json.execution.error)) || 'unknown' }}",
+        "otherOptions": {}
       },
       "credentials": {
-        "httpHeaderAuth": { "id": "SLACK_WEBHOOK", "name": "Slack webhook" }
+        "slackApi": { "id": "SLACK_ACCOUNT", "name": "Slack account" }
       }
     }
   ],
