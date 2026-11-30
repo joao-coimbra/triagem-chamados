@@ -182,6 +182,9 @@ if (triage) {
         fail(`form trigger ${fieldName} label must be ${fieldLabel}`);
       }
     }
+    if (formTrigger.parameters?.responseMode !== "lastNode") {
+      fail('form trigger responseMode must be "lastNode"');
+    }
   }
 }
 

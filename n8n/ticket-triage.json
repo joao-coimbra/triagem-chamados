@@ -22,7 +22,7 @@
             { "fieldLabel": "Mensagem", "fieldName": "message", "fieldType": "textarea", "requiredField": true, "placeholder": "" }
           ]
         },
-        "responseMode": "responseNode",
+        "responseMode": "lastNode",
         "options": {
           "buttonLabel": "Enviar chamado"
         }
