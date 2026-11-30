@@ -57,7 +57,7 @@ O formulário fica em `/form/chamado`. Cada envio cria uma execução independen
 - Docker Desktop com Docker Compose
 - Conta no Airtable
 - Conta e API key do Google AI Studio com acesso ao `gemini-2.5-flash`
-- Workspace do Slack com permissão para instalar um bot
+- Workspace do Slack com permissão para instalar um bot e um canal privado (`triagem-chamados`) para o alerta, com o bot do projeto convidado
 
 ## Como rodar
 

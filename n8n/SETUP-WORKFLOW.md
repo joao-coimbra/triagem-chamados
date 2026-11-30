@@ -25,7 +25,7 @@ Na interface do n8n, crie:
 - `Airtable account`
 - `Slack account`
 
-Na credencial `Slack account`, guarde o bot token `xoxb-...` no cofre do n8n. O bot precisa do escopo `chat:write` e, se necessário para localizar o canal, `channels:read`. O nome do canal vem de `SLACK_CHANNEL`.
+Na credencial `Slack account`, guarde o bot token `xoxb-...` no cofre do n8n. O bot precisa do escopo `chat:write` e, se necessário para localizar o canal, `groups:read`. O nome do canal vem de `SLACK_CHANNEL`, e esse canal é privado (`triagem-chamados`). Em canal privado o bot só posta depois de ser convidado, então convide o bot deste projeto nele. Não use o bot de outro módulo.
 
 O workflow importado já usa o Google Gemini Chat Model `gemini-2.5-flash` na faixa gratuita. O prompt, o parser e os outros nós não mudam.
 

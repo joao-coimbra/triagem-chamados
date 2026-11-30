@@ -6,7 +6,7 @@
 
 **Architecture:** O formulário n8n dispara uma execução por chamado. Um IF separa dados incompletos. A Basic LLM Chain devolve um JSON fixo. Outro IF e um Switch escolhem o status. Cada ramo grava um registro no Airtable e, quando a regra pede, publica no Slack usando o nó nativo. Um segundo workflow recebe o Error Trigger.
 
-**Tech Stack:** n8n self-hosted (Docker Compose), Airtable Free, Google Gemini Chat Model `gemini-2.5-flash`, nó nativo do Slack (credencial `Slack account`, canal em `SLACK_CHANNEL`), Node.js para os validadores.
+**Tech Stack:** n8n self-hosted (Docker Compose), Airtable Free, Google Gemini Chat Model `gemini-2.5-flash`, nó nativo do Slack (credencial `Slack account`, canal privado em `SLACK_CHANNEL`), Node.js para os validadores.
 
 ## Global Constraints
 

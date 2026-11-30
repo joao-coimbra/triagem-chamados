@@ -18,7 +18,7 @@ Entregar um case de portfólio com execução estável na apresentação.
 | Orquestração | n8n self-hosted com Docker Compose, em `http://localhost:5678` |
 | Persistência | Airtable, plano Free, base `Support Triage`, tabela `Tickets` |
 | IA na construção e entrega | Google Gemini Chat Model, modelo `gemini-2.5-flash`, faixa gratuita do AI Studio |
-| Aviso interno | Slack, nó nativo do n8n, credencial `Slack account`, um canal (nome em `SLACK_CHANNEL`) |
+| Aviso interno | Slack, nó nativo do n8n, credencial `Slack account`, um canal privado (nome em `SLACK_CHANNEL`) |
 | Erro fora dos ramos | Workflow separado com Error Trigger |
 
 O Google AI Plus não paga a Gemini API usada pelo n8n. A construção, os testes e o JSON exportado usam a chave gratuita do AI Studio em poucas execuções. Antes do vídeo, o autor poderá selecionar um modelo pago do Gemini no mesmo nó e credencial para reduzir o risco de HTTP 429.
@@ -118,7 +118,7 @@ O token é um Personal Access Token com acesso só a essa base e com os escopos 
 
 ## Slack
 
-O usuário pediu o nó nativo do Slack, não o HTTP Request. O bot token (`xoxb-...`) fica na credencial `Slack account` do n8n, com escopo `chat:write`. O nome do canal é lido de `SLACK_CHANNEL` via `={{ $env.SLACK_CHANNEL }}` em modo `name`. Um único canal para toda a triagem.
+O usuário pediu o nó nativo do Slack, não o HTTP Request. O bot token (`xoxb-...`) fica na credencial `Slack account` do n8n, com escopo `chat:write`. O nome do canal é lido de `SLACK_CHANNEL` via `={{ $env.SLACK_CHANNEL }}` em modo `name`. Um único canal privado (`triagem-chamados`) para toda a triagem. O bot do projeto precisa ser convidado nele.
 
 A mensagem leva `Protocol`, `Priority`, `Responsible_Team`, `Summary` e o link do registro. O link sai da resposta de criação do Airtable, no formato `https://airtable.com/{baseId}/{tableId}/{recordId}`. O fluxo não grava esse link numa coluna. Prioridade alta começa com `URGENT`. Prioridade média nomeia o time. O texto da mensagem é português. A mensagem não leva `Email` nem o texto integral de `Message`.
 
