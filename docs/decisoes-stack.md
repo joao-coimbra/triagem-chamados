@@ -11,3 +11,4 @@
 | Slack pelo nó nativo do n8n | É o alerta interno da equipe. A credencial `Slack account`, com o bot token somente no cofre do n8n, publica em um único canal privado definido por `SLACK_CHANNEL` | A mensagem nomeia a equipe responsável e o JSON exportado não expõe token |
 | `draft_reply` somente no Airtable | O envio por Gmail no Docker adicionaria OAuth e outro ponto de falha | A resposta sugerida permanece visível sem fragilizar a apresentação |
 | Error Trigger em workflow separado | Cobre falhas que impedem até o registro no Airtable | Erros de execução geram um alerta independente no Slack |
+| Agradecimento puro vai para revisão manual | Sem pedido concreto, o modelo classifica `category` como `other` e a regra de revisão manual vale para toda categoria `other` | O contrato foi mantido. A fila `Queued` fica para sugestões de baixa prioridade que têm categoria |

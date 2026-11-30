@@ -339,6 +339,40 @@ if (fs.existsSync("docs/parte-teorica.html")) {
 
 if (!fs.existsSync("docs/decisoes-stack.md")) fail("missing decision log");
 
+const evidenceImages = [
+  "print-form.png",
+  "print-n8n-workflow.png",
+  "print-n8n-execucao.png",
+  "print-airtable-ticket.png",
+  "print-slack-urgent.png",
+  "print-erro.png",
+];
+const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+for (const name of evidenceImages) {
+  const path = `docs/images/${name}`;
+  if (!fs.existsSync(path)) {
+    fail(`missing ${path}`);
+    continue;
+  }
+  const bytes = fs.readFileSync(path);
+  if (bytes.length < 5000 || !bytes.subarray(0, 4).equals(pngSignature)) {
+    fail(`${path} is not a real PNG`);
+  }
+  if (fs.existsSync("README.md") && !read("README.md").includes(path)) {
+    fail(`README does not reference ${path}`);
+  }
+}
+
+const pdfPath = "docs/Arquitetura-Triagem-Chamados.pdf";
+if (!fs.existsSync(pdfPath)) {
+  fail(`missing ${pdfPath}`);
+} else {
+  const pdf = fs.readFileSync(pdfPath);
+  if (pdf.length < 20000 || pdf.subarray(0, 5).toString("latin1") !== "%PDF-") {
+    fail(`${pdfPath} is not a real PDF`);
+  }
+}
+
 if (errors.length) {
   console.error(errors.join("\n"));
   process.exit(1);
