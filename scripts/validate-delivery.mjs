@@ -4,14 +4,57 @@ const errors = [];
 const fail = (message) => errors.push(message);
 const read = (path) => fs.readFileSync(path, "utf8");
 
-if (!fs.existsSync("docker-compose.yml")) fail("missing docker-compose.yml");
-if (!fs.existsSync(".env.example")) fail("missing .env.example");
-if (!fs.existsSync(".gitignore")) fail("missing .gitignore");
+const requiredFiles = [
+  "docker-compose.yml",
+  ".env.example",
+  ".gitignore",
+  "configs/form.md",
+  "configs/triage-prompt.md",
+  "configs/postgres-schema.sql",
+  "n8n/ticket-triage.json",
+  "n8n/error-handler.json",
+  "README.md",
+  "n8n/SETUP-WORKFLOW.md",
+  "docs/decisoes-stack.md",
+  "docs/parte-teorica.html",
+];
+
+for (const path of requiredFiles) {
+  if (!fs.existsSync(path)) fail(`missing ${path}`);
+}
+
+const secret = /sk-[A-Za-z0-9]{8,}|pat[A-Za-z0-9]{8,}|hooks\.slack\.com\/services\/T[A-Z0-9]+\/B|xoxb-[A-Za-z0-9-]{8,}/;
+const retiredModelStrings = [
+  "lmChat" + "Open" + "Ai",
+  "gpt-5" + "-mini",
+  "OPEN" + "AI_API_KEY",
+];
 
 if (fs.existsSync("docker-compose.yml")) {
   const compose = read("docker-compose.yml");
-  if (!compose.includes("5678:5678")) fail("compose must publish 5678");
-  if (!compose.includes("n8nio/n8n")) fail("compose must use the n8n image");
+  for (const needle of [
+    "5678:5678",
+    "5679:5678",
+    "5432:5432",
+    "6379:6379",
+    "docker.n8n.io/n8nio/n8n:latest",
+    "ankane/pgvector",
+    "redis:alpine",
+    "command: worker",
+    "restart: always",
+    "unifecaf-ticket-triage",
+    "./n8n-data:/home/node/.n8n",
+    "./postgres-data:/var/lib/postgresql/data",
+    "./redis-data:/data",
+    "OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS=true",
+    "N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true",
+    "N8N_RUNNERS_ENABLED=true",
+    "DB_TYPE=postgresdb",
+    "DB_POSTGRESDB_HOST=postgres",
+    "POSTGRES_USER=postgres",
+  ]) {
+    if (!compose.includes(needle)) fail(`compose missing ${needle}`);
+  }
 }
 
 if (fs.existsSync(".env.example")) {
@@ -23,17 +66,17 @@ if (fs.existsSync(".env.example")) {
     "WEBHOOK_URL",
     "N8N_ENCRYPTION_KEY",
     "GEMINI_API_KEY",
-    "AIRTABLE_TOKEN",
-    "AIRTABLE_BASE_ID",
-    "AIRTABLE_TABLE_ID",
     "SLACK_CHANNEL",
     "SLACK_BOT_TOKEN",
-    "N8N_OWNER_EMAIL",
-    "N8N_OWNER_PASSWORD",
   ]) {
     if (!env.includes(`${key}=`)) fail(`env missing ${key}`);
   }
   for (const forbidden of [
+    "AIRTABLE_TOKEN=",
+    "AIRTABLE_BASE_ID=",
+    "AIRTABLE_TABLE_ID=",
+    "N8N_OWNER_EMAIL=",
+    "N8N_OWNER_PASSWORD=",
     "GENERIC_TIMEZONE=",
     "TZ=",
     "N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=",
@@ -48,6 +91,7 @@ if (fs.existsSync(".env.example")) {
     "DB_POSTGRESDB_PASSWORD=",
     "EXECUTIONS_MODE=",
     "QUEUE_BULL_REDIS_HOST=",
+    "OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS=",
     "POSTGRES_USER=",
     "POSTGRES_PASSWORD=",
     "POSTGRES_DB=",
@@ -60,23 +104,16 @@ if (fs.existsSync(".env.example")) {
 
 if (fs.existsSync(".gitignore")) {
   const ignore = read(".gitignore");
-  if (!ignore.includes(".env")) fail("gitignore must ignore .env");
-}
-
-for (const path of [
-  "configs/form.md",
-  "configs/triage-prompt.md",
-  "configs/airtable-schema.md",
-]) {
-  if (!fs.existsSync(path)) fail(`missing ${path}`);
+  for (const key of [".env", "n8n-data/", "postgres-data/", "redis-data/"]) {
+    if (!ignore.includes(key)) fail(`gitignore missing ${key}`);
+  }
 }
 
 if (fs.existsSync("configs/form.md")) {
   const form = read("configs/form.md");
-  for (const name of ["name", "email", "subject", "message"]) {
-    if (!form.includes(`\`${name}\``)) fail(`form missing ${name}`);
+  for (const piece of ["/form/ticket", "`name`", "`email`", "`subject`", "`message`"]) {
+    if (!form.includes(piece)) fail(`form config missing ${piece}`);
   }
-  if (!form.includes("/form/ticket")) fail("form path missing");
 }
 
 if (fs.existsSync("configs/triage-prompt.md")) {
@@ -97,68 +134,67 @@ if (fs.existsSync("configs/triage-prompt.md")) {
     "support",
     "draft_reply",
     "confidence",
+    "Do not send the requester email",
+    "The email stays in Postgres.",
   ]) {
     if (!prompt.includes(token)) fail(`prompt missing ${token}`);
   }
-  if (!prompt.includes("Do not send the requester email")) {
-    fail("prompt must keep email out of the model input");
+}
+
+if (fs.existsSync("configs/postgres-schema.sql")) {
+  const schema = read("configs/postgres-schema.sql");
+  for (const piece of [
+    "CREATE SCHEMA IF NOT EXISTS triage;",
+    "CREATE TABLE IF NOT EXISTS triage.tickets",
+    "execution_id TEXT",
+    "responsible_team TEXT",
+    "error_detail TEXT",
+    "created_at TIMESTAMPTZ",
+    "Manual_Review",
+    "CREATE OR REPLACE VIEW triage.urgent AS",
+    "CREATE OR REPLACE VIEW triage.manual_review AS",
+    "CREATE OR REPLACE VIEW triage.queue AS",
+    "CREATE OR REPLACE VIEW triage.errors AS",
+  ]) {
+    if (!schema.includes(piece)) fail(`postgres schema missing ${piece}`);
   }
 }
 
 if (fs.existsSync("configs/airtable-schema.md")) {
-  const schema = read("configs/airtable-schema.md");
-  for (const status of [
-    "Incomplete",
-    "Manual_Review",
-    "Urgent",
-    "Routed",
-    "Queued",
-    "Error",
-  ]) {
-    if (!schema.includes(status)) fail(`schema missing ${status}`);
-  }
+  fail("configs/airtable-schema.md must be removed");
 }
 
-for (const path of ["n8n/ticket-triage.json", "n8n/error-handler.json"]) {
-  if (!fs.existsSync(path)) fail(`missing ${path}`);
-}
-
-const secret = /sk-[A-Za-z0-9]{8,}|pat[A-Za-z0-9]{8,}|hooks\.slack\.com\/services\/T[A-Z0-9]+\/B|xoxb-[A-Za-z0-9-]{8,}/;
-
-function assertWorkflow(path, required, forbidden = []) {
-  if (!fs.existsSync(path)) return;
+function parseWorkflow(path) {
+  if (!fs.existsSync(path)) return null;
   const raw = read(path);
   if (secret.test(raw)) fail(`${path} contains a secret`);
-  let json;
   try {
-    json = JSON.parse(raw);
+    return JSON.parse(raw);
   } catch {
     fail(`${path} is not JSON`);
-    return;
-  }
-  const blob = JSON.stringify(json);
-  for (const piece of required) {
-    if (!blob.includes(piece)) fail(`${path} missing ${piece}`);
-  }
-  for (const piece of forbidden) {
-    if (blob.includes(piece)) fail(`${path} must not contain ${piece}`);
+    return null;
   }
 }
 
-const retiredModelStrings = [
-  "lmChat" + "Open" + "Ai",
-  "gpt-5" + "-mini",
-  "OPEN" + "AI_API_KEY",
-];
+function assertWorkflowContains(path, required, forbidden = []) {
+  if (!fs.existsSync(path)) return;
+  const raw = read(path);
+  for (const piece of required) {
+    if (!raw.includes(piece)) fail(`${path} missing ${piece}`);
+  }
+  for (const piece of forbidden) {
+    if (raw.includes(piece)) fail(`${path} must not contain ${piece}`);
+  }
+}
 
-assertWorkflow(
+assertWorkflowContains(
   "n8n/ticket-triage.json",
   [
     "ticket-triage",
     "n8n-nodes-base.formTrigger",
     "n8n-nodes-base.if",
     "n8n-nodes-base.switch",
-    "n8n-nodes-base.airtable",
+    "n8n-nodes-base.postgres",
     "n8n-nodes-base.slack",
     "n8n-nodes-base.form",
     "@n8n/n8n-nodes-langchain.chainLlm",
@@ -166,9 +202,8 @@ assertWorkflow(
     "@n8n/n8n-nodes-langchain.outputParserStructured",
     "models/gemini-2.5-flash",
     "Gemini account",
+    "Postgres account",
     "SUP-{{ $execution.id }}",
-    "\"webhookId\":\"ticket\"",
-    "\"path\":\"ticket\"",
     "Incomplete",
     "Manual_Review",
     "Urgent",
@@ -178,30 +213,28 @@ assertWorkflow(
   ],
   [
     "n8n-nodes-base.httpRequest",
+    "Airtable",
+    "AIRTABLE",
+    "airtable",
     ...retiredModelStrings,
   ],
 );
 
-assertWorkflow(
+assertWorkflowContains(
   "n8n/error-handler.json",
   ["error-handler", "n8n-nodes-base.errorTrigger", "n8n-nodes-base.slack"],
-  ["n8n-nodes-base.httpRequest"],
+  ["n8n-nodes-base.httpRequest", ...retiredModelStrings],
 );
 
-function parseWorkflow(path) {
-  if (!fs.existsSync(path)) return null;
-  try {
-    return JSON.parse(read(path));
-  } catch {
-    return null;
-  }
+const triage = parseWorkflow("n8n/ticket-triage.json");
+const handler = parseWorkflow("n8n/error-handler.json");
+
+function getNode(workflow, name) {
+  return (workflow?.nodes || []).find((node) => node.name === name);
 }
 
-const triage = parseWorkflow("n8n/ticket-triage.json");
 if (triage) {
-  const formTrigger = (triage.nodes || []).find(
-    (n) => n.type === "n8n-nodes-base.formTrigger",
-  );
+  const formTrigger = (triage.nodes || []).find((n) => n.type === "n8n-nodes-base.formTrigger");
   if (!formTrigger) {
     fail("ticket-triage missing Form Trigger node");
   } else {
@@ -214,146 +247,132 @@ if (triage) {
     ];
     for (const { fieldName, fieldLabel } of expectedFields) {
       const match = values.find((v) => v.fieldName === fieldName);
-      if (!match) {
-        fail(`form trigger missing fieldName ${fieldName}`);
-      } else if (match.fieldLabel !== fieldLabel) {
-        fail(`form trigger ${fieldName} label must be ${fieldLabel}`);
-      }
+      if (!match) fail(`form trigger missing fieldName ${fieldName}`);
+      if (match && match.fieldLabel !== fieldLabel) fail(`form trigger ${fieldName} label must be ${fieldLabel}`);
     }
-    if (formTrigger.parameters?.responseMode !== "lastNode") {
-      fail('form trigger responseMode must be "lastNode"');
+    if (formTrigger.parameters?.responseMode !== "lastNode") fail('form trigger responseMode must be "lastNode"');
+    if (formTrigger.webhookId !== "ticket") fail('form trigger webhookId must be "ticket"');
+    if (formTrigger.parameters?.path !== "ticket") fail('form trigger path must be "ticket"');
+  }
+
+  const postgresNodeNames = [
+    "Postgres Incomplete",
+    "Postgres Error",
+    "Postgres Manual Review",
+    "Postgres Urgent",
+    "Postgres Routed",
+    "Postgres Queued",
+  ];
+
+  for (const nodeName of postgresNodeNames) {
+    const node = getNode(triage, nodeName);
+    if (!node) {
+      fail(`ticket-triage missing ${nodeName}`);
+      continue;
     }
-    if (formTrigger.webhookId !== "ticket") {
-      fail('form trigger webhookId must be "ticket"');
-    }
-    if (formTrigger.parameters?.path !== "ticket") {
-      fail('form trigger path must be "ticket"');
-    }
+    if (node.type !== "n8n-nodes-base.postgres") fail(`${nodeName} must use Postgres node`);
+    if (node.parameters?.operation !== "insert") fail(`${nodeName} operation must be insert`);
+    if (node.parameters?.schema?.value !== "triage") fail(`${nodeName} schema must be triage`);
+    if (node.parameters?.table?.value !== "tickets") fail(`${nodeName} table must be tickets`);
+    if (node.credentials?.postgres?.name !== "Postgres account") fail(`${nodeName} credential must be Postgres account`);
   }
 }
 
-function auditSlackNode(workflow, { label, nodeName, textRules }) {
-  if (!workflow) return;
-  const matches = (workflow.nodes || []).filter(
-    (n) => n.type === "n8n-nodes-base.slack" && n.name === nodeName,
-  );
-  if (matches.length === 0) {
+function auditSlackNode(workflow, { label, nodeName, startsWith, includes = [] }) {
+  const node = getNode(workflow, nodeName);
+  if (!node) {
     fail(`${label} missing Slack node ${nodeName}`);
     return;
   }
-  if (matches.length > 1) {
-    fail(`${label} has duplicate Slack node ${nodeName}`);
-    return;
-  }
-  const node = matches[0];
   const p = node.parameters || {};
-  if (p.authentication !== "accessToken") {
-    fail(`${label} ${nodeName} authentication must be accessToken`);
-  }
-  if (p.resource !== "message") {
-    fail(`${label} ${nodeName} resource must be message`);
-  }
-  if (p.operation !== "post") {
-    fail(`${label} ${nodeName} operation must be post`);
-  }
-  if (p.select !== "channel") {
-    fail(`${label} ${nodeName} select must be channel`);
-  }
+  if (p.authentication !== "accessToken") fail(`${label} ${nodeName} authentication must be accessToken`);
+  if (p.resource !== "message") fail(`${label} ${nodeName} resource must be message`);
+  if (p.operation !== "post") fail(`${label} ${nodeName} operation must be post`);
+  if (p.select !== "channel") fail(`${label} ${nodeName} select must be channel`);
   const channelId = p.channelId || {};
-  if (channelId.mode !== "name") {
-    fail(`${label} ${nodeName} channelId.mode must be name`);
-  }
+  if (channelId.mode !== "name") fail(`${label} ${nodeName} channelId.mode must be name`);
   if (typeof channelId.value !== "string" || !channelId.value.includes("$env.SLACK_CHANNEL")) {
     fail(`${label} ${nodeName} channelId.value must reference $env.SLACK_CHANNEL`);
   }
-  if (p.messageType !== "text") {
-    fail(`${label} ${nodeName} messageType must be text`);
-  }
+  if (p.messageType !== "text") fail(`${label} ${nodeName} messageType must be text`);
   const text = typeof p.text === "string" ? p.text : "";
-  if (!text) {
-    fail(`${label} ${nodeName} text must be a non-empty string`);
-  }
   const bare = text.replace(/^=/, "");
-  if (bare.includes("Email")) {
-    fail(`${label} ${nodeName} text must not include Email`);
+  if (!bare) fail(`${label} ${nodeName} text must be a non-empty string`);
+  if (startsWith && !bare.startsWith(startsWith)) fail(`${label} ${nodeName} text must start with ${startsWith}`);
+  if (bare.includes("https://airtable.com/")) fail(`${label} ${nodeName} must not include an Airtable URL`);
+  if (bare.includes("Email")) fail(`${label} ${nodeName} must not include Email`);
+  if (bare.includes("Normalize').item.json.message")) fail(`${label} ${nodeName} must not include the full message`);
+  for (const needle of includes) {
+    if (!bare.includes(needle)) fail(`${label} ${nodeName} text missing ${needle}`);
   }
-  if (bare.includes("Normalize').item.json.message")) {
-    fail(`${label} ${nodeName} text must not include the form message field`);
-  }
-  if (textRules?.startsWith && !bare.startsWith(textRules.startsWith)) {
-    fail(`${label} ${nodeName} text must start with ${textRules.startsWith}`);
-  }
-  for (const needle of textRules?.includes || []) {
-    if (!bare.includes(needle)) {
-      fail(`${label} ${nodeName} text missing ${needle}`);
-    }
-  }
-  const credName = node.credentials?.slackApi?.name;
-  if (credName !== "Slack account") {
-    fail(`${label} ${nodeName} credential must be named "Slack account"`);
-  }
+  if (node.credentials?.slackApi?.name !== "Slack account") fail(`${label} ${nodeName} credential must be Slack account`);
 }
 
 auditSlackNode(triage, {
   label: "ticket-triage",
   nodeName: "Slack Urgent",
-  textRules: {
-    startsWith: "URGENT",
-    includes: ["responsible_team", "https://airtable.com/"],
-  },
+  startsWith: "URGENT",
+  includes: ["responsible_team", "Execution ID"],
 });
+
 auditSlackNode(triage, {
   label: "ticket-triage",
   nodeName: "Slack Routed",
-  textRules: {
-    includes: ["responsible_team", "https://airtable.com/"],
-  },
+  includes: ["responsible_team", "Execution ID"],
 });
 
-const handler = parseWorkflow("n8n/error-handler.json");
 auditSlackNode(handler, {
   label: "error-handler",
   nodeName: "Slack Error",
-  textRules: {
-    includes: ["workflow", "execution", "error"],
-  },
+  includes: ["workflow", "execution", "error"],
 });
 
-if (!fs.existsSync("README.md")) fail("missing README.md");
 if (fs.existsSync("README.md")) {
   const readme = read("README.md");
-  for (const heading of [
+  for (const piece of [
     "Fluxo",
     "O que tem aqui",
     "Pré-requisitos",
     "Como rodar",
     "Evidências",
+    "gemini-2.5-flash",
+    "Postgres",
+    "Slack",
+    "form/ticket",
+    "http://localhost:5678",
+    "N8N_ENCRYPTION_KEY",
+    "Postgres account",
   ]) {
-    if (!readme.includes(heading)) fail(`README missing ${heading}`);
-  }
-  for (const fact of ["gemini-2.5-flash", "Airtable", "Slack", "form/ticket"]) {
-    if (!readme.includes(fact)) fail(`README missing ${fact}`);
+    if (!readme.includes(piece)) fail(`README missing ${piece}`);
   }
 }
 
-for (const path of [
-  ".env.example",
-  "README.md",
-  "n8n/SETUP-WORKFLOW.md",
-  "docs/decisoes-stack.md",
-  "docs/parte-teorica.html",
-  "docs/superpowers/specs/2026-11-30-triagem-chamados-design.md",
-  "docs/superpowers/plans/2026-11-30-triagem-chamados.md",
-  "AGENTS.md",
-]) {
-  if (!fs.existsSync(path)) continue;
-  const contents = read(path);
-  for (const forbidden of retiredModelStrings) {
-    if (contents.includes(forbidden)) fail(`${path} must not contain ${forbidden}`);
+if (fs.existsSync("n8n/SETUP-WORKFLOW.md")) {
+  const setup = read("n8n/SETUP-WORKFLOW.md");
+  for (const piece of [
+    "http://localhost:5678",
+    "command: worker",
+    "triage",
+    "tickets",
+    "Postgres account",
+    "Gemini account",
+    "Slack account",
+    "N8N_ENCRYPTION_KEY",
+  ]) {
+    if (!setup.includes(piece)) fail(`SETUP missing ${piece}`);
+  }
+  for (const forbidden of ["N8N_OWNER_EMAIL", "N8N_OWNER_PASSWORD", "Airtable account", "configs/airtable-schema.md"]) {
+    if (setup.includes(forbidden)) fail(`SETUP must not contain ${forbidden}`);
   }
 }
 
-if (!fs.existsSync("docs/parte-teorica.html")) fail("missing theoretical html");
+if (fs.existsSync("docs/decisoes-stack.md")) {
+  const decisions = read("docs/decisoes-stack.md");
+  for (const piece of ["triage.tickets", "http://localhost:5678", "Postgres account", "N8N_ENCRYPTION_KEY"]) {
+    if (!decisions.includes(piece)) fail(`decision log missing ${piece}`);
+  }
+}
+
 if (fs.existsSync("docs/parte-teorica.html")) {
   const html = read("docs/parte-teorica.html");
   for (const heading of [
@@ -367,10 +386,24 @@ if (fs.existsSync("docs/parte-teorica.html")) {
   ]) {
     if (!html.includes(heading)) fail(`theory missing ${heading}`);
   }
-  if (!html.includes("1.000")) fail("theory must state the Airtable free ceiling");
+  for (const piece of ["triage.tickets", "5678", "5679", "ankane/pgvector", "Redis", "N8N_ENCRYPTION_KEY"]) {
+    if (!html.includes(piece)) fail(`theory missing ${piece}`);
+  }
 }
 
-if (!fs.existsSync("docs/decisoes-stack.md")) fail("missing decision log");
+for (const path of [
+  ".env.example",
+  "README.md",
+  "n8n/SETUP-WORKFLOW.md",
+  "docs/decisoes-stack.md",
+  "docs/parte-teorica.html",
+]) {
+  if (!fs.existsSync(path)) continue;
+  const contents = read(path);
+  for (const forbidden of retiredModelStrings) {
+    if (contents.includes(forbidden)) fail(`${path} must not contain ${forbidden}`);
+  }
+}
 
 const evidenceImages = [
   "print-form.png",

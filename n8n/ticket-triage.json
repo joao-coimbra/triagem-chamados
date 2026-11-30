@@ -69,32 +69,32 @@
       }
     },
     {
-      "id": "node-airtable-incomplete",
-      "name": "Airtable Incomplete",
-      "type": "n8n-nodes-base.airtable",
-      "typeVersion": 2.1,
+      "id": "node-postgres-incomplete",
+      "name": "Postgres Incomplete",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
       "position": [900, 600],
       "parameters": {
-        "resource": "record",
-        "operation": "create",
-        "base": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_BASE_ID }}" },
-        "table": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_TABLE_ID }}" },
+        "resource": "database",
+        "operation": "insert",
+        "schema": { "__rl": true, "mode": "name", "value": "triage" },
+        "table": { "__rl": true, "mode": "name", "value": "tickets" },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "Protocol": "={{ $json.Protocol }}",
-            "Name": "={{ $json.name }}",
-            "Email": "={{ $json.email }}",
-            "Subject": "={{ $json.subject }}",
-            "Message": "={{ $json.message }}",
-            "Status": "Incomplete",
-            "Execution_Id": "={{ $json.Execution_Id }}"
+            "protocol": "={{ $json.Protocol }}",
+            "execution_id": "={{ $json.Execution_Id }}",
+            "name": "={{ $json.name }}",
+            "email": "={{ $json.email }}",
+            "subject": "={{ $json.subject }}",
+            "message": "={{ $json.message }}",
+            "status": "Incomplete"
           }
         },
         "options": {}
       },
       "credentials": {
-        "airtableTokenApi": { "id": "AIRTABLE_TOKEN", "name": "Airtable account" }
+        "postgres": { "id": "POSTGRES_ACCOUNT", "name": "Postgres account" }
       }
     },
     {
@@ -118,7 +118,7 @@
       "onError": "continueErrorOutput",
       "parameters": {
         "promptType": "define",
-        "text": "=You are a support triage assistant. Return only JSON that matches the schema.\nRead the ticket below. Do not send the requester email to the model. The email stays in Airtable.\n\nName: {{ $json.name }}\nSubject: {{ $json.subject }}\nMessage: {{ $json.message }}\n\nChoose category from access, billing, order, technical, other.\nChoose priority from high, medium, low.\nChoose sentiment from positive, neutral, negative.\nChoose responsible_team from access, billing, sales, support.\nSet confidence from 0 to 1.\n\nWrite summary and draft_reply in Brazilian Portuguese.\nMap access to responsible_team access, billing to billing, order to sales, and technical to support.\nIf the ticket is vague, set category to other and confidence to 0.5 or below.\nUse high when payment is blocked or the person is angry.\nUse medium for a concrete question.\nUse low for praise or a minor suggestion.",
+        "text": "=You are a support triage assistant. Return only JSON that matches the schema.\nRead the ticket below. Do not send the requester email to the model. The email stays in Postgres.\n\nName: {{ $json.name }}\nSubject: {{ $json.subject }}\nMessage: {{ $json.message }}\n\nChoose category from access, billing, order, technical, other.\nChoose priority from high, medium, low.\nChoose sentiment from positive, neutral, negative.\nChoose responsible_team from access, billing, sales, support.\nSet confidence from 0 to 1.\n\nWrite summary and draft_reply in Brazilian Portuguese.\nMap access to responsible_team access, billing to billing, order to sales, and technical to support.\nIf the ticket is vague, set category to other and confidence to 0.5 or below.\nUse high when payment is blocked or the person is angry.\nUse medium for a concrete question.\nUse low for praise or a minor suggestion.",
         "hasOutputParser": true
       }
     },
@@ -148,33 +148,33 @@
       }
     },
     {
-      "id": "node-airtable-error",
-      "name": "Airtable Error",
-      "type": "n8n-nodes-base.airtable",
-      "typeVersion": 2.1,
+      "id": "node-postgres-error",
+      "name": "Postgres Error",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
       "position": [1120, 100],
       "parameters": {
-        "resource": "record",
-        "operation": "create",
-        "base": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_BASE_ID }}" },
-        "table": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_TABLE_ID }}" },
+        "resource": "database",
+        "operation": "insert",
+        "schema": { "__rl": true, "mode": "name", "value": "triage" },
+        "table": { "__rl": true, "mode": "name", "value": "tickets" },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "Protocol": "={{ $('Normalize').item.json.Protocol }}",
-            "Name": "={{ $('Normalize').item.json.name }}",
-            "Email": "={{ $('Normalize').item.json.email }}",
-            "Subject": "={{ $('Normalize').item.json.subject }}",
-            "Message": "={{ $('Normalize').item.json.message }}",
-            "Status": "Error",
-            "Execution_Id": "={{ $('Normalize').item.json.Execution_Id }}",
-            "Error_Detail": "={{ ($json.error && ($json.error.message || $json.error)) || 'classification failed' }}"
+            "protocol": "={{ $('Normalize').item.json.Protocol }}",
+            "execution_id": "={{ $('Normalize').item.json.Execution_Id }}",
+            "name": "={{ $('Normalize').item.json.name }}",
+            "email": "={{ $('Normalize').item.json.email }}",
+            "subject": "={{ $('Normalize').item.json.subject }}",
+            "message": "={{ $('Normalize').item.json.message }}",
+            "status": "Error",
+            "error_detail": "={{ ($json.error && ($json.error.message || $json.error)) || 'classification failed' }}"
           }
         },
         "options": {}
       },
       "credentials": {
-        "airtableTokenApi": { "id": "AIRTABLE_TOKEN", "name": "Airtable account" }
+        "postgres": { "id": "POSTGRES_ACCOUNT", "name": "Postgres account" }
       }
     },
     {
@@ -208,39 +208,39 @@
       }
     },
     {
-      "id": "node-airtable-review",
-      "name": "Airtable Manual Review",
-      "type": "n8n-nodes-base.airtable",
-      "typeVersion": 2.1,
+      "id": "node-postgres-review",
+      "name": "Postgres Manual Review",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
       "position": [1340, 300],
       "parameters": {
-        "resource": "record",
-        "operation": "create",
-        "base": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_BASE_ID }}" },
-        "table": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_TABLE_ID }}" },
+        "resource": "database",
+        "operation": "insert",
+        "schema": { "__rl": true, "mode": "name", "value": "triage" },
+        "table": { "__rl": true, "mode": "name", "value": "tickets" },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "Protocol": "={{ $('Normalize').item.json.Protocol }}",
-            "Name": "={{ $('Normalize').item.json.name }}",
-            "Email": "={{ $('Normalize').item.json.email }}",
-            "Subject": "={{ $('Normalize').item.json.subject }}",
-            "Message": "={{ $('Normalize').item.json.message }}",
-            "Category": "={{ $json.output.category }}",
-            "Priority": "={{ $json.output.priority }}",
-            "Sentiment": "={{ $json.output.sentiment }}",
-            "Summary": "={{ $json.output.summary }}",
-            "Responsible_Team": "={{ $json.output.responsible_team }}",
-            "Draft_Reply": "={{ $json.output.draft_reply }}",
-            "Confidence": "={{ $json.output.confidence }}",
-            "Status": "Manual_Review",
-            "Execution_Id": "={{ $('Normalize').item.json.Execution_Id }}"
+            "protocol": "={{ $('Normalize').item.json.Protocol }}",
+            "execution_id": "={{ $('Normalize').item.json.Execution_Id }}",
+            "name": "={{ $('Normalize').item.json.name }}",
+            "email": "={{ $('Normalize').item.json.email }}",
+            "subject": "={{ $('Normalize').item.json.subject }}",
+            "message": "={{ $('Normalize').item.json.message }}",
+            "category": "={{ $json.output.category }}",
+            "priority": "={{ $json.output.priority }}",
+            "sentiment": "={{ $json.output.sentiment }}",
+            "summary": "={{ $json.output.summary }}",
+            "responsible_team": "={{ $json.output.responsible_team }}",
+            "draft_reply": "={{ $json.output.draft_reply }}",
+            "confidence": "={{ $json.output.confidence }}",
+            "status": "Manual_Review"
           }
         },
         "options": {}
       },
       "credentials": {
-        "airtableTokenApi": { "id": "AIRTABLE_TOKEN", "name": "Airtable account" }
+        "postgres": { "id": "POSTGRES_ACCOUNT", "name": "Postgres account" }
       }
     },
     {
@@ -304,39 +304,39 @@
       }
     },
     {
-      "id": "node-airtable-urgent",
-      "name": "Airtable Urgent",
-      "type": "n8n-nodes-base.airtable",
-      "typeVersion": 2.1,
+      "id": "node-postgres-urgent",
+      "name": "Postgres Urgent",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
       "position": [1560, 400],
       "parameters": {
-        "resource": "record",
-        "operation": "create",
-        "base": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_BASE_ID }}" },
-        "table": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_TABLE_ID }}" },
+        "resource": "database",
+        "operation": "insert",
+        "schema": { "__rl": true, "mode": "name", "value": "triage" },
+        "table": { "__rl": true, "mode": "name", "value": "tickets" },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "Protocol": "={{ $('Normalize').item.json.Protocol }}",
-            "Name": "={{ $('Normalize').item.json.name }}",
-            "Email": "={{ $('Normalize').item.json.email }}",
-            "Subject": "={{ $('Normalize').item.json.subject }}",
-            "Message": "={{ $('Normalize').item.json.message }}",
-            "Category": "={{ $('Classify').item.json.output.category }}",
-            "Priority": "={{ $('Classify').item.json.output.priority }}",
-            "Sentiment": "={{ $('Classify').item.json.output.sentiment }}",
-            "Summary": "={{ $('Classify').item.json.output.summary }}",
-            "Responsible_Team": "={{ $('Classify').item.json.output.responsible_team }}",
-            "Draft_Reply": "={{ $('Classify').item.json.output.draft_reply }}",
-            "Confidence": "={{ $('Classify').item.json.output.confidence }}",
-            "Status": "Urgent",
-            "Execution_Id": "={{ $('Normalize').item.json.Execution_Id }}"
+            "protocol": "={{ $('Normalize').item.json.Protocol }}",
+            "execution_id": "={{ $('Normalize').item.json.Execution_Id }}",
+            "name": "={{ $('Normalize').item.json.name }}",
+            "email": "={{ $('Normalize').item.json.email }}",
+            "subject": "={{ $('Normalize').item.json.subject }}",
+            "message": "={{ $('Normalize').item.json.message }}",
+            "category": "={{ $('Classify').item.json.output.category }}",
+            "priority": "={{ $('Classify').item.json.output.priority }}",
+            "sentiment": "={{ $('Classify').item.json.output.sentiment }}",
+            "summary": "={{ $('Classify').item.json.output.summary }}",
+            "responsible_team": "={{ $('Classify').item.json.output.responsible_team }}",
+            "draft_reply": "={{ $('Classify').item.json.output.draft_reply }}",
+            "confidence": "={{ $('Classify').item.json.output.confidence }}",
+            "status": "Urgent"
           }
         },
         "options": {}
       },
       "credentials": {
-        "airtableTokenApi": { "id": "AIRTABLE_TOKEN", "name": "Airtable account" }
+        "postgres": { "id": "POSTGRES_ACCOUNT", "name": "Postgres account" }
       }
     },
     {
@@ -352,7 +352,7 @@
         "select": "channel",
         "channelId": { "__rl": true, "mode": "name", "value": "={{ $env.SLACK_CHANNEL }}" },
         "messageType": "text",
-        "text": "=URGENT - Protocolo: {{ $('Normalize').item.json.Protocol }} - Prioridade: {{ $('Classify').item.json.output.priority }} - Time (responsible_team): {{ $('Classify').item.json.output.responsible_team }} - Resumo: {{ $('Classify').item.json.output.summary }} - Ticket: https://airtable.com/{{ $env.AIRTABLE_BASE_ID }}/{{ $env.AIRTABLE_TABLE_ID }}/{{ $('Airtable Urgent').item.json.id }}",
+        "text": "=URGENT - Protocolo: {{ $('Normalize').item.json.Protocol }} - Prioridade: {{ $('Classify').item.json.output.priority }} - Time (responsible_team): {{ $('Classify').item.json.output.responsible_team }} - Resumo: {{ $('Classify').item.json.output.summary }} - Execution ID: {{ $('Normalize').item.json.Execution_Id }}",
         "otherOptions": {}
       },
       "credentials": {
@@ -372,39 +372,39 @@
       }
     },
     {
-      "id": "node-airtable-routed",
-      "name": "Airtable Routed",
-      "type": "n8n-nodes-base.airtable",
-      "typeVersion": 2.1,
+      "id": "node-postgres-routed",
+      "name": "Postgres Routed",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
       "position": [1560, 500],
       "parameters": {
-        "resource": "record",
-        "operation": "create",
-        "base": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_BASE_ID }}" },
-        "table": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_TABLE_ID }}" },
+        "resource": "database",
+        "operation": "insert",
+        "schema": { "__rl": true, "mode": "name", "value": "triage" },
+        "table": { "__rl": true, "mode": "name", "value": "tickets" },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "Protocol": "={{ $('Normalize').item.json.Protocol }}",
-            "Name": "={{ $('Normalize').item.json.name }}",
-            "Email": "={{ $('Normalize').item.json.email }}",
-            "Subject": "={{ $('Normalize').item.json.subject }}",
-            "Message": "={{ $('Normalize').item.json.message }}",
-            "Category": "={{ $('Classify').item.json.output.category }}",
-            "Priority": "={{ $('Classify').item.json.output.priority }}",
-            "Sentiment": "={{ $('Classify').item.json.output.sentiment }}",
-            "Summary": "={{ $('Classify').item.json.output.summary }}",
-            "Responsible_Team": "={{ $('Classify').item.json.output.responsible_team }}",
-            "Draft_Reply": "={{ $('Classify').item.json.output.draft_reply }}",
-            "Confidence": "={{ $('Classify').item.json.output.confidence }}",
-            "Status": "Routed",
-            "Execution_Id": "={{ $('Normalize').item.json.Execution_Id }}"
+            "protocol": "={{ $('Normalize').item.json.Protocol }}",
+            "execution_id": "={{ $('Normalize').item.json.Execution_Id }}",
+            "name": "={{ $('Normalize').item.json.name }}",
+            "email": "={{ $('Normalize').item.json.email }}",
+            "subject": "={{ $('Normalize').item.json.subject }}",
+            "message": "={{ $('Normalize').item.json.message }}",
+            "category": "={{ $('Classify').item.json.output.category }}",
+            "priority": "={{ $('Classify').item.json.output.priority }}",
+            "sentiment": "={{ $('Classify').item.json.output.sentiment }}",
+            "summary": "={{ $('Classify').item.json.output.summary }}",
+            "responsible_team": "={{ $('Classify').item.json.output.responsible_team }}",
+            "draft_reply": "={{ $('Classify').item.json.output.draft_reply }}",
+            "confidence": "={{ $('Classify').item.json.output.confidence }}",
+            "status": "Routed"
           }
         },
         "options": {}
       },
       "credentials": {
-        "airtableTokenApi": { "id": "AIRTABLE_TOKEN", "name": "Airtable account" }
+        "postgres": { "id": "POSTGRES_ACCOUNT", "name": "Postgres account" }
       }
     },
     {
@@ -420,7 +420,7 @@
         "select": "channel",
         "channelId": { "__rl": true, "mode": "name", "value": "={{ $env.SLACK_CHANNEL }}" },
         "messageType": "text",
-        "text": "=Novo chamado para o time responsible_team={{ $('Classify').item.json.output.responsible_team }} - Protocolo: {{ $('Normalize').item.json.Protocol }} - Prioridade: {{ $('Classify').item.json.output.priority }} - Resumo: {{ $('Classify').item.json.output.summary }} - Ticket: https://airtable.com/{{ $env.AIRTABLE_BASE_ID }}/{{ $env.AIRTABLE_TABLE_ID }}/{{ $('Airtable Routed').item.json.id }}",
+        "text": "=Novo chamado para o time responsible_team={{ $('Classify').item.json.output.responsible_team }} - Protocolo: {{ $('Normalize').item.json.Protocol }} - Prioridade: {{ $('Classify').item.json.output.priority }} - Resumo: {{ $('Classify').item.json.output.summary }} - Execution ID: {{ $('Normalize').item.json.Execution_Id }}",
         "otherOptions": {}
       },
       "credentials": {
@@ -440,39 +440,39 @@
       }
     },
     {
-      "id": "node-airtable-queued",
-      "name": "Airtable Queued",
-      "type": "n8n-nodes-base.airtable",
-      "typeVersion": 2.1,
+      "id": "node-postgres-queued",
+      "name": "Postgres Queued",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
       "position": [1560, 600],
       "parameters": {
-        "resource": "record",
-        "operation": "create",
-        "base": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_BASE_ID }}" },
-        "table": { "__rl": true, "mode": "id", "value": "={{ $env.AIRTABLE_TABLE_ID }}" },
+        "resource": "database",
+        "operation": "insert",
+        "schema": { "__rl": true, "mode": "name", "value": "triage" },
+        "table": { "__rl": true, "mode": "name", "value": "tickets" },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "Protocol": "={{ $('Normalize').item.json.Protocol }}",
-            "Name": "={{ $('Normalize').item.json.name }}",
-            "Email": "={{ $('Normalize').item.json.email }}",
-            "Subject": "={{ $('Normalize').item.json.subject }}",
-            "Message": "={{ $('Normalize').item.json.message }}",
-            "Category": "={{ $('Classify').item.json.output.category }}",
-            "Priority": "={{ $('Classify').item.json.output.priority }}",
-            "Sentiment": "={{ $('Classify').item.json.output.sentiment }}",
-            "Summary": "={{ $('Classify').item.json.output.summary }}",
-            "Responsible_Team": "={{ $('Classify').item.json.output.responsible_team }}",
-            "Draft_Reply": "={{ $('Classify').item.json.output.draft_reply }}",
-            "Confidence": "={{ $('Classify').item.json.output.confidence }}",
-            "Status": "Queued",
-            "Execution_Id": "={{ $('Normalize').item.json.Execution_Id }}"
+            "protocol": "={{ $('Normalize').item.json.Protocol }}",
+            "execution_id": "={{ $('Normalize').item.json.Execution_Id }}",
+            "name": "={{ $('Normalize').item.json.name }}",
+            "email": "={{ $('Normalize').item.json.email }}",
+            "subject": "={{ $('Normalize').item.json.subject }}",
+            "message": "={{ $('Normalize').item.json.message }}",
+            "category": "={{ $('Classify').item.json.output.category }}",
+            "priority": "={{ $('Classify').item.json.output.priority }}",
+            "sentiment": "={{ $('Classify').item.json.output.sentiment }}",
+            "summary": "={{ $('Classify').item.json.output.summary }}",
+            "responsible_team": "={{ $('Classify').item.json.output.responsible_team }}",
+            "draft_reply": "={{ $('Classify').item.json.output.draft_reply }}",
+            "confidence": "={{ $('Classify').item.json.output.confidence }}",
+            "status": "Queued"
           }
         },
         "options": {}
       },
       "credentials": {
-        "airtableTokenApi": { "id": "AIRTABLE_TOKEN", "name": "Airtable account" }
+        "postgres": { "id": "POSTGRES_ACCOUNT", "name": "Postgres account" }
       }
     },
     {
@@ -502,10 +502,10 @@
     "Required fields": {
       "main": [
         [{ "node": "Classify", "type": "main", "index": 0 }],
-        [{ "node": "Airtable Incomplete", "type": "main", "index": 0 }]
+        [{ "node": "Postgres Incomplete", "type": "main", "index": 0 }]
       ]
     },
-    "Airtable Incomplete": {
+    "Postgres Incomplete": {
       "main": [
         [{ "node": "Form Ending Incomplete", "type": "main", "index": 0 }]
       ]
@@ -513,7 +513,7 @@
     "Classify": {
       "main": [
         [{ "node": "Needs review", "type": "main", "index": 0 }],
-        [{ "node": "Airtable Error", "type": "main", "index": 0 }]
+        [{ "node": "Postgres Error", "type": "main", "index": 0 }]
       ]
     },
     "Gemini Chat Model": {
@@ -526,30 +526,30 @@
         [{ "node": "Classify", "type": "ai_outputParser", "index": 0 }]
       ]
     },
-    "Airtable Error": {
+    "Postgres Error": {
       "main": [
         [{ "node": "Form Ending Error", "type": "main", "index": 0 }]
       ]
     },
     "Needs review": {
       "main": [
-        [{ "node": "Airtable Manual Review", "type": "main", "index": 0 }],
+        [{ "node": "Postgres Manual Review", "type": "main", "index": 0 }],
         [{ "node": "Route priority", "type": "main", "index": 0 }]
       ]
     },
-    "Airtable Manual Review": {
+    "Postgres Manual Review": {
       "main": [
         [{ "node": "Form Ending Review", "type": "main", "index": 0 }]
       ]
     },
     "Route priority": {
       "main": [
-        [{ "node": "Airtable Urgent", "type": "main", "index": 0 }],
-        [{ "node": "Airtable Routed", "type": "main", "index": 0 }],
-        [{ "node": "Airtable Queued", "type": "main", "index": 0 }]
+        [{ "node": "Postgres Urgent", "type": "main", "index": 0 }],
+        [{ "node": "Postgres Routed", "type": "main", "index": 0 }],
+        [{ "node": "Postgres Queued", "type": "main", "index": 0 }]
       ]
     },
-    "Airtable Urgent": {
+    "Postgres Urgent": {
       "main": [
         [{ "node": "Slack Urgent", "type": "main", "index": 0 }]
       ]
@@ -559,7 +559,7 @@
         [{ "node": "Form Ending Urgent", "type": "main", "index": 0 }]
       ]
     },
-    "Airtable Routed": {
+    "Postgres Routed": {
       "main": [
         [{ "node": "Slack Routed", "type": "main", "index": 0 }]
       ]
@@ -569,7 +569,7 @@
         [{ "node": "Form Ending Routed", "type": "main", "index": 0 }]
       ]
     },
-    "Airtable Queued": {
+    "Postgres Queued": {
       "main": [
         [{ "node": "Form Ending Queued", "type": "main", "index": 0 }]
       ]

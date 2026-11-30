@@ -9,11 +9,13 @@ copy .env.example .env
 docker compose up -d
 ```
 
-O `n8n` sobe como editor em `http://localhost:5678`, o `n8n-worker` processa a fila com `command: worker` em `http://localhost:5679`, o `redis` atende a fila em `6379` e o `postgres` guarda os dados internos do n8n em `5432`. Todos os serviços usam `restart: always`. O editor monta `./n8n-data:/home/node/.n8n`, o worker não monta esse diretório, e `OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS=true` fica nos dois serviços para que a execução manual aberta no editor seja despachada ao worker. A rede do compose se chama `unifecaf-ticket-triage` para identificar a pilha acadêmica da UniFECAF sem colidir com outros composes da UniFECAF. Os ports ficam sem aspas, no mesmo estilo do arquivo da aula. Os `POSTGRES_*` ficam só no `docker-compose.yml`, e as variáveis já definidas no compose não se repetem no `.env`. Os tickets continuam gravados no Airtable; a migração desses registros para Postgres não entrou nesta entrega.
+O `n8n` sobe como editor em `http://localhost:5678`, o `n8n-worker` processa a fila com `command: worker` em `http://localhost:5679`, o `redis` atende a fila em `6379` e o `postgres` guarda os dados internos do n8n em `5432`. Todos os serviços usam `restart: always`. O editor monta `./n8n-data:/home/node/.n8n`, o worker não monta esse diretório, e `OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS=true` fica nos dois serviços para que a execução manual aberta no editor seja despachada ao worker. A rede do compose se chama `unifecaf-ticket-triage` para identificar a pilha acadêmica da UniFECAF sem colidir com outros composes da UniFECAF. Os ports ficam sem aspas, no mesmo estilo do arquivo da aula. Os `POSTGRES_*` ficam só no `docker-compose.yml`, e as variáveis já definidas no compose não se repetem no `.env`. Os tickets ficam no schema `triage`, tabela `tickets`, no mesmo serviço Postgres usado pelo n8n.
+
+`N8N_ENCRYPTION_KEY` precisa permanecer no `.env`, porque o editor e o worker compartilham o mesmo cofre de credenciais sem compartilhar a pasta local do n8n. As credenciais de owner não fazem parte desta entrega.
 
 ## 2. Criar a conta local
 
-Abra `http://localhost:5678` e crie a conta local do n8n.
+Abra `http://localhost:5678` e crie a conta owner local do n8n na primeira tela do editor.
 
 ## 3. Importar os workflows
 
@@ -24,18 +26,18 @@ Importe primeiro `n8n/error-handler.json` e depois `n8n/ticket-triage.json`.
 Na interface do n8n, crie:
 
 - `Gemini account`
-- `Airtable account`
+- `Postgres account`
 - `Slack account`
 
 Na credencial `Slack account`, guarde o bot token `xoxb-...` no cofre do n8n. O bot precisa do escopo `chat:write` e, se necessário para localizar o canal, `groups:read`. O nome do canal vem de `SLACK_CHANNEL`, e esse canal é privado (`triagem-chamados`). Em canal privado o bot só posta depois de ser convidado, então convide o bot deste projeto nele. Não use o bot de outro módulo.
 
 O workflow importado já usa o Google Gemini Chat Model `gemini-2.5-flash` na faixa gratuita. O prompt, o parser e os outros nós não mudam.
 
-## 5. Preparar o Airtable
+## 5. Preparar o Postgres dos tickets
 
-Crie a base e a tabela conforme `configs/airtable-schema.md`. Cole o base id e o table id na credencial ou nos campos do nó. Não versione esses ids se não quiser tornar pública a identificação da base.
+O schema versionado está em `configs/postgres-schema.sql`. Aplique o arquivo no container Postgres já em execução para criar `triage.tickets` e as views auxiliares, porque scripts de inicialização não rodam de novo em um diretório de dados existente.
 
-Ids de base não são chaves, mas o token nunca entra no Git. O Personal Access Token deve ter acesso apenas a essa base e os escopos `data.records:read`, `data.records:write` e `schema.bases:read`.
+A credencial `Postgres account` usa o host `postgres`, porta `5432`, database `postgres`, user `postgres` e a senha do ambiente da aula já definida no compose. O JSON do workflow referencia só o nome da credencial; não versiona segredo.
 
 ## 6. Associar o workflow de erro
 

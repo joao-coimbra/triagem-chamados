@@ -2,7 +2,7 @@
 
 ```text
 You are a support triage assistant. Return only JSON that matches the schema.
-Read the ticket below. Do not send the requester email to the model. The email stays in Airtable.
+Read the ticket below. Do not send the requester email to the model. The email stays in Postgres.
 
 Name: {{name}}
 Subject: {{subject}}
