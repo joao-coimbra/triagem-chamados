@@ -73,9 +73,11 @@ A parte acadêmica está em [docs/parte-teorica.html](docs/parte-teorica.html).
 | Urgente | Cobrança bloqueada, cliente irritado | `Urgent`, Slack com `URGENT` e protocolo na conclusão |
 | Encaminhado | Dúvida sobre o status de um pedido | `Routed`, Slack com o time responsável |
 | Fila | Elogio ou sugestão simples | `Queued`, sem Slack |
-| Incompleto | Mensagem vazia | `Incomplete`, sem chamada de IA |
+| Incompleto | Preencher Nome, um e-mail válido e Assunto, e colocar somente espaços na Mensagem | `Incomplete`, sem chamada de IA |
 | Revisão | Texto vago: "preciso de ajuda" | `Manual_Review`, sem Slack |
-| IA fora | Credencial inválida | `Error` com `Error_Detail` |
+| IA fora | Salvar a chave válida, configurar uma chave OpenAI inválida e enviar um chamado completo | `Error` com `Error_Detail`, Form Ending exibido e nenhum aviso no canal da equipe; depois, restaurar a chave válida |
+
+A credencial inválida é um erro tratado pelo nó Classify. Uma falha que interrompe a execução, como o Airtable indisponível, aciona o `error-handler`, que publica no Slack o nome do workflow, o id da execução e a mensagem de erro.
 
 ## Evidências
 
