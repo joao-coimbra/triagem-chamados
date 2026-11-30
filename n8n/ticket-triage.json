@@ -123,17 +123,17 @@
       }
     },
     {
-      "id": "node-openai-chat",
-      "name": "OpenAI Chat Model",
-      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "id": "node-gemini-chat",
+      "name": "Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.2,
       "position": [820, 380],
       "parameters": {
-        "model": { "__rl": true, "mode": "list", "value": "gpt-5-mini" },
+        "modelName": "models/gemini-2.5-flash",
         "options": {}
       },
       "credentials": {
-        "openAiApi": { "id": "OPENAI_ACCOUNT", "name": "OpenAI account" }
+        "googlePalmApi": { "id": "GEMINI_ACCOUNT", "name": "Gemini account" }
       }
     },
     {
@@ -516,7 +516,7 @@
         [{ "node": "Airtable Error", "type": "main", "index": 0 }]
       ]
     },
-    "OpenAI Chat Model": {
+    "Gemini Chat Model": {
       "ai_languageModel": [
         [{ "node": "Classify", "type": "ai_languageModel", "index": 0 }]
       ]

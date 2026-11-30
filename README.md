@@ -1,6 +1,6 @@
 # Triagem inteligente de chamados
 
-Automação de suporte criada no n8n para receber chamados, classificá-los com IA, registrar o histórico no Airtable e avisar o time responsável no Slack. A entrega usa o OpenAI Chat Model `gpt-5-mini`.
+Automação de suporte criada no n8n para receber chamados, classificá-los com IA, registrar o histórico no Airtable e avisar o time responsável no Slack. A entrega usa o Google Gemini Chat Model `gemini-2.5-flash`.
 
 ## Sumário
 
@@ -18,7 +18,7 @@ sequenceDiagram
     actor Solicitante
     participant Form as Formulário n8n
     participant N8N as n8n
-    participant AI as OpenAI
+    participant AI as Gemini
     participant DB as Airtable
     participant Chat as Slack
 
@@ -56,13 +56,12 @@ O formulário fica em `/form/chamado`. Cada envio cria uma execução independen
 
 - Docker Desktop com Docker Compose
 - Conta no Airtable
-- Conta e API key da OpenAI com acesso ao `gpt-5-mini`
+- Conta e API key do Google AI Studio com acesso ao `gemini-2.5-flash`
 - Workspace do Slack com permissão para instalar um bot
-- Opcionalmente, uma chave do Google AI Studio para os testes de construção com Gemini
 
 ## Como rodar
 
-Siga o guia [n8n/SETUP-WORKFLOW.md](n8n/SETUP-WORKFLOW.md). Ele cobre a inicialização em `http://localhost:5678`, a importação dos workflows, as credenciais `OpenAI account`, `Airtable account` e `Slack account`, a criação da tabela e a publicação do formulário.
+Siga o guia [n8n/SETUP-WORKFLOW.md](n8n/SETUP-WORKFLOW.md). Ele cobre a inicialização em `http://localhost:5678`, a importação dos workflows, as credenciais `Gemini account`, `Airtable account` e `Slack account`, a criação da tabela e a publicação do formulário.
 
 A parte acadêmica está em [docs/parte-teorica.html](docs/parte-teorica.html).
 
@@ -75,9 +74,11 @@ A parte acadêmica está em [docs/parte-teorica.html](docs/parte-teorica.html).
 | Fila | Elogio ou sugestão simples | `Queued`, sem Slack |
 | Incompleto | Preencher Nome, um e-mail válido e Assunto, e colocar somente espaços na Mensagem | `Incomplete`, sem chamada de IA |
 | Revisão | Texto vago: "preciso de ajuda" | `Manual_Review`, sem Slack |
-| IA fora | Salvar a chave válida, configurar uma chave OpenAI inválida e enviar um chamado completo | `Error` com `Error_Detail`, Form Ending exibido e nenhum aviso no canal da equipe; depois, restaurar a chave válida |
+| IA fora | Salvar a chave válida, configurar uma chave Gemini inválida e enviar um chamado completo | `Error` com `Error_Detail`, Form Ending exibido e nenhum aviso no canal da equipe; depois, restaurar a chave válida |
 
 A credencial inválida é um erro tratado pelo nó Classify. Uma falha que interrompe a execução, como o Airtable indisponível, aciona o `error-handler`, que publica no Slack o nome do workflow, o id da execução e a mensagem de erro.
+
+Os testes e o JSON versionado usam a faixa gratuita do `gemini-2.5-flash`. Antes de gravar o vídeo, o autor poderá trocar apenas o modelo por uma opção paga do Gemini para reduzir o risco de HTTP 429, mantendo o mesmo nó, a mesma credencial, a cadeia, o prompt e o parser.
 
 ## Evidências
 

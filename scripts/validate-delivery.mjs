@@ -18,7 +18,6 @@ if (fs.existsSync(".env.example")) {
   const env = read(".env.example");
   for (const key of [
     "GEMINI_API_KEY",
-    "OPENAI_API_KEY",
     "AIRTABLE_TOKEN",
     "AIRTABLE_BASE_ID",
     "AIRTABLE_TABLE_ID",
@@ -26,7 +25,6 @@ if (fs.existsSync(".env.example")) {
   ]) {
     if (!env.includes(`${key}=`)) fail(`env missing ${key}`);
   }
-  if (/sk-[A-Za-z0-9]/.test(env)) fail("env example contains an OpenAI key");
   if (/hooks\.slack\.com\/services\/T/.test(env)) fail("env example contains a Slack webhook");
   if (/xoxb-/.test(env)) fail("env example contains a Slack bot token");
 }
@@ -118,6 +116,12 @@ function assertWorkflow(path, required, forbidden = []) {
   }
 }
 
+const retiredModelStrings = [
+  "lmChat" + "Open" + "Ai",
+  "gpt-5" + "-mini",
+  "OPEN" + "AI_API_KEY",
+];
+
 assertWorkflow(
   "n8n/ticket-triage.json",
   [
@@ -129,9 +133,10 @@ assertWorkflow(
     "n8n-nodes-base.slack",
     "n8n-nodes-base.form",
     "@n8n/n8n-nodes-langchain.chainLlm",
-    "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+    "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
     "@n8n/n8n-nodes-langchain.outputParserStructured",
-    "gpt-5-mini",
+    "models/gemini-2.5-flash",
+    "Gemini account",
     "SUP-{{ $execution.id }}",
     "chamado",
     "Incomplete",
@@ -141,7 +146,10 @@ assertWorkflow(
     "Queued",
     "Error",
   ],
-  ["n8n-nodes-base.httpRequest"],
+  [
+    "n8n-nodes-base.httpRequest",
+    ...retiredModelStrings,
+  ],
 );
 
 assertWorkflow(
@@ -290,8 +298,25 @@ if (fs.existsSync("README.md")) {
   ]) {
     if (!readme.includes(heading)) fail(`README missing ${heading}`);
   }
-  for (const fact of ["gpt-5-mini", "Airtable", "Slack", "form/chamado"]) {
+  for (const fact of ["gemini-2.5-flash", "Airtable", "Slack", "form/chamado"]) {
     if (!readme.includes(fact)) fail(`README missing ${fact}`);
+  }
+}
+
+for (const path of [
+  ".env.example",
+  "README.md",
+  "n8n/SETUP-WORKFLOW.md",
+  "docs/decisoes-stack.md",
+  "docs/parte-teorica.html",
+  "docs/superpowers/specs/2026-11-30-triagem-chamados-design.md",
+  "docs/superpowers/plans/2026-11-30-triagem-chamados.md",
+  "AGENTS.md",
+]) {
+  if (!fs.existsSync(path)) continue;
+  const contents = read(path);
+  for (const forbidden of retiredModelStrings) {
+    if (contents.includes(forbidden)) fail(`${path} must not contain ${forbidden}`);
   }
 }
 

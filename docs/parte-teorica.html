@@ -46,7 +46,7 @@
         </thead>
         <tbody>
           <tr><td>n8n</td><td>Formulário, orquestração e tratamento dos ramos</td><td>Instância local para a demonstração</td></tr>
-          <tr><td>OpenAI</td><td>Classificação estruturada com <code>gpt-5-mini</code></td><td>Teto de gasto mensal configurado em US$ 5</td></tr>
+          <tr><td>Google Gemini</td><td>Classificação estruturada com <code>gemini-2.5-flash</code></td><td>Faixa gratuita usada na construção e nos testes</td></tr>
           <tr><td>Airtable</td><td>Persistência e visualização do histórico</td><td>Plano Free: 1.000 registros por base e 1.000 chamadas de API por mês</td></tr>
           <tr><td>Slack</td><td>Alerta interno com mensagem que nomeia a equipe responsável</td><td>Nó nativo do n8n, credencial <code>Slack account</code> com bot token somente no cofre e um canal definido por <code>SLACK_CHANNEL</code></td></tr>
         </tbody>
@@ -57,7 +57,7 @@
     <section>
       <h2>Função da IA</h2>
       <p>A IA classifica categoria, prioridade e sentimento, identifica o time responsável, resume o caso, sugere uma resposta e informa a confiança. O Basic LLM Chain usa um Structured Output Parser para rejeitar respostas fora do contrato. Os enums e as chaves permanecem em inglês; o resumo e a resposta sugerida são escritos em português.</p>
-      <p>Durante a construção, o sub-nó de chat pode usar Gemini para reduzir custo. A entrega, os prints e a apresentação usam o OpenAI Chat Model <code>gpt-5-mini</code>. Somente esse sub-nó e sua credencial mudam, mantendo prompt, parser e regras. A IA não envia mensagens nem escolhe ferramentas, o que reduz variabilidade e custo.</p>
+      <p>A construção, os testes e o JSON entregue usam o Google Gemini Chat Model <code>gemini-2.5-flash</code>. Para gravar o vídeo, o autor poderá selecionar um modelo pago do Gemini no mesmo nó e credencial para reduzir o risco de HTTP 429. A cadeia, o prompt, o parser e as regras permanecem iguais. A IA não envia mensagens nem escolhe ferramentas, o que reduz variabilidade e custo.</p>
     </section>
 
     <section>
@@ -68,7 +68,7 @@
 
     <section>
       <h2>Credenciais e dados</h2>
-      <p>As credenciais ficam no cofre do n8n. O repositório contém apenas nomes de variáveis vazias e referências às credenciais. Tokens da OpenAI, Gemini, Airtable e Slack não são versionados. O token do Airtable tem os menores escopos necessários e acesso restrito à base do projeto.</p>
+      <p>As credenciais ficam no cofre do n8n. O repositório contém apenas nomes de variáveis vazias e referências às credenciais. Tokens do Gemini, Airtable e Slack não são versionados. O token do Airtable tem os menores escopos necessários e acesso restrito à base do projeto.</p>
       <p>Os dados também são minimizados por destino. O e-mail fica somente no Airtable. O prompt recebe nome, assunto e mensagem, sem e-mail. O Slack recebe protocolo, prioridade, time, resumo e link do registro, sem e-mail e sem a mensagem integral. A sugestão <code>draft_reply</code> fica no Airtable e não é enviada automaticamente ao solicitante.</p>
     </section>
   </main>

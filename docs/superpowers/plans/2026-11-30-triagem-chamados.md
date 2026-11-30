@@ -6,15 +6,15 @@
 
 **Architecture:** O formulário n8n dispara uma execução por chamado. Um IF separa dados incompletos. A Basic LLM Chain devolve um JSON fixo. Outro IF e um Switch escolhem o status. Cada ramo grava um registro no Airtable e, quando a regra pede, publica no Slack usando o nó nativo. Um segundo workflow recebe o Error Trigger.
 
-**Tech Stack:** n8n self-hosted (Docker Compose), Airtable Free, OpenAI `gpt-5-mini` na entrega, Gemini gratuito só na construção, nó nativo do Slack (credencial `Slack account`, canal em `SLACK_CHANNEL`), Node.js para os validadores.
+**Tech Stack:** n8n self-hosted (Docker Compose), Airtable Free, Google Gemini Chat Model `gemini-2.5-flash`, nó nativo do Slack (credencial `Slack account`, canal em `SLACK_CHANNEL`), Node.js para os validadores.
 
 ## Global Constraints
 
 - Formulário em `/form/chamado`, sem autenticação, resposta quando o workflow termina.
 - Rótulos do formulário em português. Field names e enums em inglês.
-- Uma chamada de IA. Nó raiz: Basic LLM Chain. Sub-nó de entrega: OpenAI Chat Model `gpt-5-mini`. Parser: Structured Output Parser.
-- Durante a construção, o sub-nó pode ser o Google Gemini Chat Model. O JSON exportado e os prints usam `gpt-5-mini`.
-- Teto de US$ 5 na OpenAI. Poucas execuções no Gemini gratuito.
+- Uma chamada de IA. Nó raiz: Basic LLM Chain. Sub-nó: Google Gemini Chat Model `gemini-2.5-flash`. Parser: Structured Output Parser.
+- Construção, testes, JSON exportado e prints usam o Gemini gratuito.
+- Antes do vídeo, o autor poderá selecionar um modelo pago do Gemini no mesmo nó e credencial para reduzir o risco de HTTP 429.
 - Airtable: base `Support Triage`, tabela `Tickets`, uma criação por execução, sem busca e sem update.
 - Status: `Incomplete`, `Manual_Review`, `Urgent`, `Routed`, `Queued`, `Error`.
 - `confidence` menor que 0.6, ou `category` `other`, grava `Manual_Review` e não chama o Slack.
@@ -22,7 +22,7 @@
 - O prompt recebe `name`, `subject` e `message`. O e-mail fica só no Airtable. O Slack não recebe `Email` nem `Message`.
 - Protocolo: `SUP-` + id da execução.
 - Credenciais só no cofre do n8n. O repositório não contém chave, token nem URL de webhook.
-- Airtable e Slack são os dois sistemas externos. A OpenAI cumpre a etapa de IA.
+- Airtable e Slack são os dois sistemas externos. O Gemini cumpre a etapa de IA.
 - Sem AI Agent, memória, base vetorial, Gmail, Tally, Discord ou túnel.
 - Não criar commit git salvo pedido explícito do usuário nesta sessão.
 - O vídeo não é arquivo do repositório. Quem grava é o autor, com o roteiro da spec.
@@ -34,7 +34,7 @@
 - `configs/triage-prompt.md` é o prompt e o schema.
 - `configs/airtable-schema.md` é a tabela.
 - `configs/form.md` é o formulário.
-- `n8n/ticket-triage.json` é o workflow principal, já com o nó da OpenAI.
+- `n8n/ticket-triage.json` é o workflow principal, já com o nó do Gemini.
 - `n8n/error-handler.json` é o Error Trigger.
 - `n8n/SETUP-WORKFLOW.md` explica credenciais e publicação.
 - `scripts/validate-delivery.mjs` falha se faltar peça da rubrica ou se aparecer segredo.
@@ -56,7 +56,7 @@
 
 **Interfaces:**
 - Consumes: nada.
-- Produces: n8n em `http://localhost:5678` quando o usuário rodar o compose. Variáveis `GEMINI_API_KEY`, `OPENAI_API_KEY`, `AIRTABLE_TOKEN`, `AIRTABLE_BASE_ID`, `AIRTABLE_TABLE_ID`, `SLACK_CHANNEL`.
+- Produces: n8n em `http://localhost:5678` quando o usuário rodar o compose. Variáveis `GEMINI_API_KEY`, `AIRTABLE_TOKEN`, `AIRTABLE_BASE_ID`, `AIRTABLE_TABLE_ID`, `SLACK_CHANNEL`.
 
 - [ ] **Step 1: Write the failing check**
 
@@ -83,7 +83,6 @@ if (fs.existsSync(".env.example")) {
   const env = read(".env.example");
   for (const key of [
     "GEMINI_API_KEY",
-    "OPENAI_API_KEY",
     "AIRTABLE_TOKEN",
     "AIRTABLE_BASE_ID",
     "AIRTABLE_TABLE_ID",
@@ -91,7 +90,6 @@ if (fs.existsSync(".env.example")) {
   ]) {
     if (!env.includes(`${key}=`)) fail(`env missing ${key}`);
   }
-  if (/sk-[A-Za-z0-9]/.test(env)) fail("env example contains an OpenAI key");
   if (/hooks\.slack\.com\/services\/T/.test(env)) fail("env example contains a Slack webhook");
   if (/xoxb-/.test(env)) fail("env example contains a Slack bot token");
 }
@@ -148,7 +146,6 @@ N8N_PORT=5678
 N8N_PROTOCOL=http
 WEBHOOK_URL=http://localhost:5678/
 GEMINI_API_KEY=
-OPENAI_API_KEY=
 AIRTABLE_TOKEN=
 AIRTABLE_BASE_ID=
 AIRTABLE_TABLE_ID=
@@ -333,7 +330,7 @@ Expected: `scaffold ok` and exit 0.
 
 **Interfaces:**
 - Consumes: field names e enums da Task 2.
-- Produces: workflow `ticket-triage` e workflow `error-handler`. O README e o setup importam esses dois arquivos. O JSON principal contém a string `gpt-5-mini` e a expressão `SUP-{{ $execution.id }}`.
+- Produces: workflow `ticket-triage` e workflow `error-handler`. O README e o setup importam esses dois arquivos. O JSON principal contém a string `models/gemini-2.5-flash` e a expressão `SUP-{{ $execution.id }}`.
 
 - [ ] **Step 1: Extend the check so it fails without the workflows**
 
@@ -372,9 +369,9 @@ assertWorkflow("n8n/ticket-triage.json", [
   "n8n-nodes-base.slack",
   "n8n-nodes-base.form",
   "@n8n/n8n-nodes-langchain.chainLlm",
-  "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+  "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
   "@n8n/n8n-nodes-langchain.outputParserStructured",
-  "gpt-5-mini",
+  "models/gemini-2.5-flash",
   "SUP-{{ $execution.id }}",
   "chamado",
   "Incomplete",
@@ -409,7 +406,7 @@ Montar um JSON que o n8n importa. Nomes dos nós, nesta ordem de execução:
 3. `Required fields`, IF. Verdadeiro só quando os quatro campos, depois de `trim`, têm tamanho maior que zero.
 4. Ramo falso: `Airtable Incomplete`, operação create, `Status` = `Incomplete`. Depois `Form Ending Incomplete`, título `Chamado incompleto`, mensagem com o protocolo.
 5. Ramo verdadeiro: `Classify`, Basic LLM Chain, prompt de `configs/triage-prompt.md` com `name`, `subject` e `message`. Sem `email` no prompt. `onError` = continue. A saída de erro não conecta no IF de confiança.
-6. Sub-nó `OpenAI Chat Model`, modelo `gpt-5-mini`, credencial nomeada `OpenAI account`.
+6. Sub-nó `Gemini Chat Model`, modelo `gemini-2.5-flash`, credencial nomeada `Gemini account`.
 7. Sub-nó `Structured Output Parser` com o schema da Task 2.
 8. Saída de erro da Chain: `Airtable Error`, `Status` = `Error`, `Error_Detail` com a mensagem do erro. Depois `Form Ending Error`: `Chamado registrado para revisão técnica` e o protocolo.
 9. `Needs review`, IF. Verdadeiro quando `confidence < 0.6` ou `category` é `other`.
@@ -464,7 +461,7 @@ if (fs.existsSync("README.md")) {
   ]) {
     if (!readme.includes(heading)) fail(`README missing ${heading}`);
   }
-  for (const fact of ["gpt-5-mini", "Airtable", "Slack", "form/chamado"]) {
+  for (const fact of ["gemini-2.5-flash", "Airtable", "Slack", "form/chamado"]) {
     if (!readme.includes(fact)) fail(`README missing ${fact}`);
   }
 }
@@ -497,7 +494,7 @@ Expected: exit 1, `missing README.md`.
 
 - [ ] **Step 3: Write `docs/decisoes-stack.md`**
 
-Tabela com as linhas da spec: triagem de chamados, formulário n8n, Airtable Free, Chain com parser, Gemini na construção e OpenAI na entrega, campos em inglês, Slack como alerta interno pelo nó nativo, `draft_reply` só no Airtable, Error Trigger separado. A linha do Slack registra a credencial `Slack account`, o bot token somente no cofre do n8n, o canal em `SLACK_CHANNEL` e a equipe nomeada na mensagem. Cada linha tem escolha, motivo e valor.
+Tabela com as linhas da spec: triagem de chamados, formulário n8n, Airtable Free, Chain com parser, Gemini em todo o projeto, campos em inglês, Slack como alerta interno pelo nó nativo, `draft_reply` só no Airtable, Error Trigger separado. A linha do Slack registra a credencial `Slack account`, o bot token somente no cofre do n8n, o canal em `SLACK_CHANNEL` e a equipe nomeada na mensagem. Cada linha tem escolha, motivo e valor.
 
 - [ ] **Step 4: Write `n8n/SETUP-WORKFLOW.md`**
 
@@ -506,15 +503,15 @@ Passos literais:
 1. `copy .env.example .env` e `docker compose up -d`.
 2. Abrir `http://localhost:5678` e criar a conta local.
 3. Importar `n8n/error-handler.json` e `n8n/ticket-triage.json`.
-4. Criar as credenciais `OpenAI account`, `Airtable account` e `Slack account` (bot token `xoxb-...` no cofre do n8n, com os escopos `chat:write` e, se necessário, `channels:read`) na UI. Para os testes de construção, criar também `Gemini account` e trocar só o sub-nó de chat. Antes do export final, voltar o sub-nó para `gpt-5-mini`.
+4. Criar as credenciais `Gemini account`, `Airtable account` e `Slack account` (bot token `xoxb-...` no cofre do n8n, com os escopos `chat:write` e, se necessário, `channels:read`) na UI.
 5. No Airtable, criar a base e a tabela como em `configs/airtable-schema.md`. Colar base id e table id na credencial ou nos campos do nó, sem commitar esses ids se o usuário não quiser a base pública. Ids de base não são chave, mas o token nunca entra no Git.
 6. No workflow principal, em Settings, escolher o error workflow `error-handler`.
 7. Publicar o workflow e abrir `http://localhost:5678/form/chamado`.
-8. No painel da OpenAI, definir o teto mensal de US$ 5.
+8. Usar `gemini-2.5-flash` nos testes. Antes do vídeo, o autor poderá selecionar um modelo pago do Gemini no mesmo nó e credencial para reduzir o risco de HTTP 429.
 
 - [ ] **Step 5: Write `README.md`**
 
-Guia curto, no formato do módulo anterior: título, um parágrafo, sumário, um diagrama de sequência Mermaid (formulário, n8n, OpenAI, Airtable, Slack), tabela do que tem no repositório, pré-requisitos, como rodar apontando para `n8n/SETUP-WORKFLOW.md`, tabela dos seis testes da spec, e a seção Evidências com os seis prints:
+Guia curto, no formato do módulo anterior: título, um parágrafo, sumário, um diagrama de sequência Mermaid (formulário, n8n, Gemini, Airtable, Slack), tabela do que tem no repositório, pré-requisitos, como rodar apontando para `n8n/SETUP-WORKFLOW.md`, tabela dos seis testes da spec, e a seção Evidências com os seis prints:
 
 - `docs/images/print-form.png`
 - `docs/images/print-n8n-workflow.png`
@@ -547,7 +544,7 @@ Expected: `scaffold ok` and exit 0.
 - Create: `docs/images/print-slack-urgent.png`
 - Create: `docs/images/print-erro.png`
 - Create: `docs/Arquitetura-Triagem-Chamados.pdf`
-- Modify: `n8n/ticket-triage.json` somente se o import na UI exigir ajuste de credencial ou de error workflow. Reexportar com `gpt-5-mini` ligado.
+- Modify: `n8n/ticket-triage.json` somente se o import na UI exigir ajuste de credencial ou de error workflow. Reexportar com `gemini-2.5-flash` ligado.
 
 **Interfaces:**
 - Consumes: workflows e setup das tasks 3 e 4. Credenciais que só o usuário possui.
@@ -563,7 +560,7 @@ Expected: `scaffold ok`.
 
 Run: `docker compose up -d`
 
-Abrir `http://localhost:5678`, importar os dois JSON e religar credenciais e error workflow como no setup. Na construção, classificar com Gemini. Não gastar a OpenAI nestes cinco primeiros envios.
+Abrir `http://localhost:5678`, importar os dois JSON e religar credenciais e error workflow como no setup. Na construção, classificar com `gemini-2.5-flash`.
 
 - [ ] **Step 3: Run the five construction cases on Gemini**
 
@@ -577,20 +574,20 @@ Abrir `http://localhost:5678`, importar os dois JSON e religar credenciais e err
 
 Se o Gemini responder 429, registrar `Error` e repetir uma vez depois de esperar. Não transformar isso em loop.
 
-- [ ] **Step 4: Run the evidence pass on OpenAI**
+- [ ] **Step 4: Run the evidence pass on Gemini**
 
-Trocar o sub-nó para OpenAI Chat Model `gpt-5-mini`. Repetir os cinco casos. No sexto, salvar a chave válida, colocar uma chave inválida, enviar um chamado completo, confirmar `Error` e `Error_Detail`, e devolver a chave válida. Exportar de novo `n8n/ticket-triage.json` com a OpenAI ligada.
+Manter o Google Gemini Chat Model `gemini-2.5-flash` e repetir os cinco casos. No sexto, salvar a chave válida, colocar uma chave inválida, enviar um chamado completo, confirmar `Error` e `Error_Detail`, e devolver a chave válida. Exportar de novo `n8n/ticket-triage.json` com o Gemini ligado.
 
 - [ ] **Step 5: Capture the six prints and the PDF**
 
-Salvar as imagens nos caminhos do README, a partir da execução OpenAI. Abrir `docs/parte-teorica.html`, imprimir para `docs/Arquitetura-Triagem-Chamados.pdf` em A4. Conferir que o README aponta para arquivos que existem.
+Salvar as imagens nos caminhos do README, a partir da execução Gemini. Abrir `docs/parte-teorica.html`, imprimir para `docs/Arquitetura-Triagem-Chamados.pdf` em A4. Conferir que o README aponta para arquivos que existem.
 
 - [ ] **Step 6: Leave the video for the author**
 
-Com os prints prontos, o autor grava até 4 minutos na ordem da spec: problema, canvas, execução urgente ao vivo, JSON da OpenAI, erro já executado, Airtable e Slack. Publica no YouTube não listado, Loom ou Drive, e testa o link numa janela anônima. O arquivo não entra no repositório.
+Com os prints prontos, o autor pode selecionar um modelo pago do Gemini no mesmo nó e credencial para reduzir o risco de HTTP 429. Depois, grava até 4 minutos na ordem da spec: problema, canvas, execução urgente ao vivo, JSON do Gemini, erro já executado, Airtable e Slack. Publica no YouTube não listado, Loom ou Drive, e testa o link numa janela anônima. O arquivo não entra no repositório.
 
 - [ ] **Step 7: Final check**
 
 Run: `node scripts/validate-delivery.mjs`
 
-Expected: exit 0. Conferir também que `n8n/ticket-triage.json` contém `gpt-5-mini` e não contém `sk-`.
+Expected: exit 0. Conferir também que `n8n/ticket-triage.json` contém `models/gemini-2.5-flash` e não contém segredo.

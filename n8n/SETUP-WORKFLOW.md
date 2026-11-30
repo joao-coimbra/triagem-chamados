@@ -21,13 +21,13 @@ Importe primeiro `n8n/error-handler.json` e depois `n8n/ticket-triage.json`.
 
 Na interface do n8n, crie:
 
-- `OpenAI account`
+- `Gemini account`
 - `Airtable account`
 - `Slack account`
 
 Na credencial `Slack account`, guarde o bot token `xoxb-...` no cofre do n8n. O bot precisa do escopo `chat:write` e, se necessário para localizar o canal, `channels:read`. O nome do canal vem de `SLACK_CHANNEL`.
 
-Para os testes de construção, crie também `Gemini account` e troque somente o sub-nó de chat. O prompt, o parser e os outros nós não mudam. Antes do export final, volte o sub-nó para o OpenAI Chat Model `gpt-5-mini`.
+O workflow importado já usa o Google Gemini Chat Model `gemini-2.5-flash` na faixa gratuita. O prompt, o parser e os outros nós não mudam.
 
 ## 5. Preparar o Airtable
 
@@ -43,6 +43,6 @@ No workflow principal, abra **Settings** e escolha `error-handler` como error wo
 
 Publique o workflow principal e abra `http://localhost:5678/form/chamado`.
 
-## 8. Limitar o gasto
+## 8. Preparar a gravação
 
-No painel da OpenAI, defina o teto mensal de US$ 5.
+Faça os testes com `gemini-2.5-flash`. Quando for gravar o vídeo, o autor poderá trocar apenas o modelo por uma opção paga do Gemini para reduzir o risco de HTTP 429. Mantenha o mesmo nó `Gemini Chat Model`, a credencial `Gemini account`, a cadeia, o prompt e o parser. Não faça essa troca durante a construção.

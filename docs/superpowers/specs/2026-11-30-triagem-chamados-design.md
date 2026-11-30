@@ -1,4 +1,4 @@
-# Triagem de chamados — desenho
+# Triagem de chamados: desenho
 
 Automação de suporte no n8n para o módulo Automação de Processos e Workflows. O workflow recebe um chamado, classifica com um LLM, grava no Airtable e avisa o time no Slack quando a prioridade pede ação.
 
@@ -17,12 +17,11 @@ Entregar um case de portfólio com execução estável na apresentação.
 | Entrada | Formulário nativo do n8n |
 | Orquestração | n8n self-hosted com Docker Compose, em `http://localhost:5678` |
 | Persistência | Airtable, plano Free, base `Support Triage`, tabela `Tickets` |
-| IA na construção | Google Gemini Chat Model, faixa gratuita do AI Studio |
-| IA na entrega | OpenAI Chat Model, modelo `gpt-5-mini` |
+| IA na construção e entrega | Google Gemini Chat Model, modelo `gemini-2.5-flash`, faixa gratuita do AI Studio |
 | Aviso interno | Slack, nó nativo do n8n, credencial `Slack account`, um canal (nome em `SLACK_CHANNEL`) |
 | Erro fora dos ramos | Workflow separado com Error Trigger |
 
-O Google AI Plus não paga a Gemini API usada pelo n8n. A construção usa a chave gratuita do AI Studio, em poucas execuções. Prints, JSON exportado e apresentação usam a credencial da OpenAI. O teto de gasto da OpenAI fica em US$ 5 no painel de billing.
+O Google AI Plus não paga a Gemini API usada pelo n8n. A construção, os testes e o JSON exportado usam a chave gratuita do AI Studio em poucas execuções. Antes do vídeo, o autor poderá selecionar um modelo pago do Gemini no mesmo nó e credencial para reduzir o risco de HTTP 429.
 
 ## Fora deste projeto
 
@@ -47,7 +46,7 @@ Cada ramo exclusivo termina num nó Form Ending. A tela de conclusão mostra o p
 
 ## Contrato da IA
 
-Uma chamada. Basic LLM Chain, com Structured Output Parser. O sub-nó de modelo é o único ponto trocado entre Gemini e OpenAI. Prompt, schema e o resto do fluxo permanecem iguais.
+Uma chamada. Basic LLM Chain, com Structured Output Parser. O workflow usa o Google Gemini Chat Model `gemini-2.5-flash`. Para o vídeo, somente o modelo poderá mudar para uma opção paga do Gemini. Nó, credencial, prompt, schema e o resto do fluxo permanecem iguais.
 
 O texto livre (`summary`, `draft_reply`) sai em português. Chaves e enums saem em inglês.
 
@@ -123,7 +122,7 @@ O usuário pediu o nó nativo do Slack, não o HTTP Request. O bot token (`xoxb-
 
 A mensagem leva `Protocol`, `Priority`, `Responsible_Team`, `Summary` e o link do registro. O link sai da resposta de criação do Airtable, no formato `https://airtable.com/{baseId}/{tableId}/{recordId}`. O fluxo não grava esse link numa coluna. Prioridade alta começa com `URGENT`. Prioridade média nomeia o time. O texto da mensagem é português. A mensagem não leva `Email` nem o texto integral de `Message`.
 
-Airtable e Slack são os dois sistemas externos da rubrica. A OpenAI cumpre a etapa obrigatória de IA e não entra nessa conta.
+Airtable e Slack são os dois sistemas externos da rubrica. O Gemini cumpre a etapa obrigatória de IA e não entra nessa conta.
 
 ## Workflow principal
 
@@ -157,7 +156,6 @@ Cada envio do formulário é uma execução independente. Uma falha não impede 
 Ficam no cofre do n8n. O repositório só tem `.env.example`, com valores vazios:
 
 - `GEMINI_API_KEY`
-- `OPENAI_API_KEY`
 - `AIRTABLE_TOKEN`
 - `AIRTABLE_BASE_ID`
 - `AIRTABLE_TABLE_ID`
@@ -176,7 +174,7 @@ O JSON exportado referencia credenciais pelo nome. Não contém chave, token, bo
 | Revisão | Texto vago: "preciso de ajuda" | `Manual_Review`, sem Slack |
 | IA fora | Credencial inválida | `Error` e `Error_Detail` |
 
-Na construção, os cinco primeiros cenários usam Gemini. A passada de evidência roda os seis no OpenAI Chat Model `gpt-5-mini`. O cenário de IA fora usa uma chave inválida e, ao terminar, a chave válida volta para a credencial. Prints e JSON exportado saem dessa passada.
+Os seis cenários usam o Google Gemini Chat Model `gemini-2.5-flash`. O cenário de IA fora usa uma chave inválida e, ao terminar, a chave válida volta para a credencial. Prints e JSON exportado saem dessa passada. Antes do vídeo, o autor poderá selecionar um modelo pago do Gemini no mesmo nó e credencial para reduzir o risco de HTTP 429.
 
 ## Repositório
 
@@ -186,7 +184,7 @@ Na construção, os cinco primeiros cenários usam Gemini. A passada de evidênc
 | `docker-compose.yml` | Sobe o n8n |
 | `.env.example` | Nomes das variáveis, sem segredo |
 | `.gitignore` | Ignora `.env` e dados locais do n8n |
-| `n8n/ticket-triage.json` | Workflow principal já com a OpenAI |
+| `n8n/ticket-triage.json` | Workflow principal com o Google Gemini Chat Model |
 | `n8n/error-handler.json` | Workflow de erro |
 | `n8n/SETUP-WORKFLOW.md` | Credenciais, formulário e publicação |
 | `configs/airtable-schema.md` | Schema da tabela |
@@ -212,7 +210,7 @@ Prints obrigatórios em `docs/images/`:
 
 Até 4 minutos, publicado no YouTube (público ou não listado), Loom ou Google Drive. O link precisa abrir numa janela anônima. O arquivo do vídeo não entra no repositório.
 
-A gravação mostra, nesta ordem: o problema, o canvas, uma execução completa do cenário urgente (formulário, execução, Airtable e Slack), o nó da OpenAI com o JSON, o ramo de erro já executado e o registro final. Os outros status aparecem nas views do Airtable, sem repetir os seis testes ao vivo.
+A gravação mostra, nesta ordem: o problema, o canvas, uma execução completa do cenário urgente (formulário, execução, Airtable e Slack), o nó do Gemini com o JSON, o ramo de erro já executado e o registro final. Os outros status aparecem nas views do Airtable, sem repetir os seis testes ao vivo.
 
 ## Decisões
 
@@ -222,7 +220,7 @@ A gravação mostra, nesta ordem: o problema, o canvas, uma execução completa 
 | Formulário n8n | Abre em localhost, sem túnel. O Tally exige resposta em 10 segundos e pode duplicar o registro | A apresentação não depende de um serviço extra |
 | Airtable Free | 1.000 registros e 1.000 chamadas por mês. Uma escrita por execução | Banco já usado na graduação, visível no vídeo |
 | Chain com parser, sem Agent | Cada chamado é independente e o modelo não escolhe ferramenta | Uma chamada, JSON estável, custo baixo |
-| Gemini na construção, OpenAI na entrega | A cota gratuita do Gemini já quebrou uma demo. O `gpt-5-mini` pago fica para prints e apresentação | O crédito pago não se gasta nos testes |
+| Gemini em todo o projeto | O `gemini-2.5-flash` gratuito fica no JSON e nos testes. Para o vídeo, o autor poderá selecionar um modelo pago do Gemini no mesmo nó e credencial | Evita reconfigurar a cadeia, o prompt e o parser |
 | Campos em inglês, texto livre em português | Convenção do projeto anterior | O contrato é estável e a demo continua em português |
 | Slack via nó nativo do n8n | É o alerta interno da equipe. A credencial `Slack account`, com o bot token somente no cofre do n8n, usa um único canal lido de `SLACK_CHANNEL` | A mensagem nomeia a equipe responsável e o JSON exportado continua sem token |
 | `draft_reply` só no Airtable | Gmail no Docker exige app OAuth | O resultado da IA fica visível sem um ponto frágil na apresentação |
@@ -231,7 +229,7 @@ A gravação mostra, nesta ordem: o problema, o canvas, uma execução completa 
 ## Critério de pronto
 
 - Os seis testes passam no n8n local.
-- O JSON exportado usa o OpenAI Chat Model `gpt-5-mini`.
+- O JSON exportado usa o Google Gemini Chat Model `gemini-2.5-flash`.
 - O Airtable mostra os seis status.
 - O Slack recebe `URGENT`, o aviso de prioridade média e o alerta do error handler.
 - README, schema, prompt, setup, parte teórica e o PDF existem nos caminhos desta spec.
