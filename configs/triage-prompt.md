@@ -13,7 +13,7 @@ Choose responsible_team from access, billing, sales, support.
 
 Write summary and draft_reply in Brazilian Portuguese.
 Map access-related issues to responsible_team access, billing issues to billing, order questions to sales, and technical issues to support.
-Use high when payment is blocked or the person is angry.
+Use high when payment is blocked or the requester is angry.
 Use medium for a concrete question.
 Use low for praise or a minor suggestion.
 ```

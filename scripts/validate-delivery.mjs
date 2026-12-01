@@ -222,6 +222,8 @@ assertWorkflowContains(
     "Airtable",
     "AIRTABLE",
     "airtable",
+    "@n8n/n8n-nodes-langchain.agent",
+    "@n8n/n8n-nodes-langchain.informationExtractor",
     ...retiredModelStrings,
   ],
 );
@@ -229,7 +231,12 @@ assertWorkflowContains(
 assertWorkflowContains(
   "n8n/error-handler.json",
   ["error-handler", "n8n-nodes-base.errorTrigger", "n8n-nodes-base.slack"],
-  ["n8n-nodes-base.httpRequest", ...retiredModelStrings],
+  [
+    "n8n-nodes-base.httpRequest",
+    "@n8n/n8n-nodes-langchain.agent",
+    "@n8n/n8n-nodes-langchain.informationExtractor",
+    ...retiredModelStrings,
+  ],
 );
 
 const triage = parseWorkflow("n8n/ticket-triage.json");
@@ -300,6 +307,36 @@ if (triage) {
     if (classifierNode.parameters?.options?.includeConfidenceScores !== true) fail("Text Classifier must include confidence scores");
   }
 
+  const parserNode = getNode(triage, "Structured Output Parser");
+  if (!parserNode) {
+    fail("ticket-triage missing Structured Output Parser");
+  } else {
+    let schema;
+    try {
+      schema = JSON.parse(parserNode.parameters?.inputSchema || "");
+    } catch {
+      fail("Structured Output Parser inputSchema is not JSON");
+    }
+    const required = schema?.required || [];
+    const expected = ["priority", "summary", "responsible_team", "draft_reply"];
+    if (JSON.stringify(required) !== JSON.stringify(expected)) {
+      fail(`Structured Output Parser required fields must be ${expected.join(", ")}`);
+    }
+    if (schema?.additionalProperties !== false) {
+      fail("Structured Output Parser must set additionalProperties false");
+    }
+    for (const forbidden of ["category", "sentiment", "confidence"]) {
+      if (schema?.properties?.[forbidden]) {
+        fail(`Structured Output Parser must not own ${forbidden}`);
+      }
+    }
+  }
+
+  const chainOutput = getNode(triage, "Normalize Chain Output");
+  const chainFields = (chainOutput?.parameters?.assignments?.assignments || []).map((item) => item.name);
+  if (JSON.stringify(chainFields) !== JSON.stringify(["priority", "summary", "responsible_team", "draft_reply"])) {
+    fail("Normalize Chain Output must expose only priority, summary, responsible_team, draft_reply");
+  }
   const classifyNode = getNode(triage, "Classify");
   if (!classifyNode) {
     fail("ticket-triage missing Classify");
@@ -308,6 +345,85 @@ if (triage) {
     for (const forbidden of ["Choose category from", "Choose sentiment from", "Set confidence from 0 to 1"]) {
       if (text.includes(forbidden)) fail(`Classify must not contain ${forbidden}`);
     }
+  }
+
+  const geminiNodes = (triage.nodes || []).filter(
+    (node) => node.type === "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+  );
+  if (geminiNodes.length !== 3) {
+    fail(`ticket-triage must have exactly 3 Gemini chat models, found ${geminiNodes.length}`);
+  }
+
+  function assertGeminiOptions(nodeName, expected) {
+    const node = getNode(triage, nodeName);
+    if (!node) {
+      fail(`ticket-triage missing ${nodeName}`);
+      return;
+    }
+    if (node.type !== "@n8n/n8n-nodes-langchain.lmChatGoogleGemini") {
+      fail(`${nodeName} must be a Gemini chat model`);
+    }
+    if (node.parameters?.modelName !== "models/gemini-2.5-flash") {
+      fail(`${nodeName} model must be models/gemini-2.5-flash`);
+    }
+    if (node.credentials?.googlePalmApi?.name !== "Gemini account") {
+      fail(`${nodeName} credential must be Gemini account`);
+    }
+    const options = node.parameters?.options || {};
+    for (const [key, value] of Object.entries(expected)) {
+      if (options[key] !== value) fail(`${nodeName} ${key} must be ${value}`);
+    }
+  }
+
+  assertGeminiOptions("Gemini Chat Model Sentiment", {
+    temperature: 0.1,
+    topP: 0.8,
+    topK: 20,
+    maxOutputTokens: 256,
+  });
+  assertGeminiOptions("Gemini Chat Model Classifier", {
+    temperature: 0,
+    topP: 0.8,
+    topK: 10,
+    maxOutputTokens: 256,
+  });
+  assertGeminiOptions("Gemini Chat Model Classify", {
+    temperature: 0.4,
+    topP: 0.9,
+    topK: 40,
+    maxOutputTokens: 1024,
+  });
+
+  const modelLinks = {
+    "Gemini Chat Model Sentiment": "Sentiment Analysis",
+    "Gemini Chat Model Classifier": "Text Classifier",
+    "Gemini Chat Model Classify": "Classify",
+  };
+  for (const [modelName, chainName] of Object.entries(modelLinks)) {
+    const links = triage.connections?.[modelName]?.ai_languageModel?.[0] || [];
+    if (links.length !== 1 || links[0].node !== chainName) {
+      fail(`${modelName} must connect only to ${chainName}`);
+    }
+  }
+
+  if (sentimentNode?.parameters?.options?.systemPromptTemplate) {
+    fail("Sentiment Analysis must keep the built-in system instruction");
+  }
+  if (classifierNode?.parameters?.options?.systemPromptTemplate) {
+    fail("Text Classifier must keep the built-in system instruction");
+  }
+
+  const linkedNames = new Set();
+  for (const [source, byType] of Object.entries(triage.connections || {})) {
+    linkedNames.add(source);
+    for (const groups of Object.values(byType)) {
+      for (const group of groups) {
+        for (const link of group) linkedNames.add(link.node);
+      }
+    }
+  }
+  for (const node of triage.nodes || []) {
+    if (!linkedNames.has(node.name)) fail(`ticket-triage node ${node.name} is disconnected`);
   }
 }
 
@@ -375,6 +491,10 @@ if (fs.existsSync("README.md")) {
     "http://localhost:5678",
     "N8N_ENCRYPTION_KEY",
     "Postgres account",
+    "SUP-14",
+    "SUP-15",
+    "alerta urgente de `SUP-14`",
+    "Bad request - please check your parameters",
   ]) {
     if (!readme.includes(piece)) fail(`README missing ${piece}`);
   }
@@ -419,7 +539,7 @@ if (fs.existsSync("docs/parte-teorica.html")) {
   ]) {
     if (!html.includes(heading)) fail(`theory missing ${heading}`);
   }
-  for (const piece of ["triage.tickets", "5678", "5679", "ankane/pgvector", "Redis", "N8N_ENCRYPTION_KEY"]) {
+  for (const piece of ["triage.tickets", "5678", "5679", "ankane/pgvector", "Redis", "N8N_ENCRYPTION_KEY", "You are a support triage assistant", "não usa prompt de AI Agent", "0.1 no sentimento", "0 na categoria", "0.4 na chain"]) {
     if (!html.includes(piece)) fail(`theory missing ${piece}`);
   }
 }
@@ -459,6 +579,12 @@ for (const name of evidenceImages) {
   }
   if (fs.existsSync("README.md") && !read("README.md").includes(path)) {
     fail(`README does not reference ${path}`);
+  }
+}
+
+for (const name of fs.readdirSync("docs")) {
+  if (/^pdf-(preview|check)-/i.test(name) && name.endsWith(".png")) {
+    fail(`scratch png left in docs: ${name}`);
   }
 }
 

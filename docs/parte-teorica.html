@@ -1,78 +1,1076 @@
 <!doctype html>
 <html lang="pt-BR">
+
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Arquitetura da triagem inteligente de chamados</title>
+  <title>Triagem inteligente de chamados de suporte - Parte Teórica</title>
   <style>
-    :root { color-scheme: light; font-family: Arial, sans-serif; line-height: 1.55; }
-    body { max-width: 860px; margin: 0 auto; padding: 48px 32px; color: #1f2937; }
-    h1, h2 { color: #111827; }
-    h1 { margin-bottom: 2rem; }
-    h2 { margin-top: 2rem; border-bottom: 1px solid #d1d5db; padding-bottom: .35rem; }
-    code { background: #f3f4f6; padding: .1rem .3rem; }
-    table { border-collapse: collapse; width: 100%; }
-    th, td { border: 1px solid #d1d5db; padding: .6rem; text-align: left; vertical-align: top; }
-    th { background: #f3f4f6; }
-    @page { size: A4; margin: 18mm 16mm; }
-    @media print { body { max-width: none; padding: 0; } h2, table { break-inside: avoid; } }
+    @page {
+      size: A4;
+      margin: 3cm 2cm 2cm 3cm;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 12pt;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 12pt;
+      line-height: 1.5;
+      color: #000;
+      text-align: justify;
+      hyphens: auto;
+    }
+
+    p {
+      margin: 0;
+      text-indent: 1.25cm;
+    }
+
+    p+p {
+      margin-top: 0;
+    }
+
+    h1 {
+      font-size: 12pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      text-align: left;
+      text-indent: 0;
+      margin: 0 0 1.5em 0;
+      page-break-before: always;
+      page-break-after: avoid;
+    }
+
+    h2 {
+      font-size: 12pt;
+      font-weight: bold;
+      text-align: left;
+      text-indent: 0;
+      margin: 1.5em 0 0.6em 0;
+      page-break-after: avoid;
+    }
+
+    h3 {
+      font-size: 12pt;
+      font-style: italic;
+      font-weight: normal;
+      text-align: left;
+      text-indent: 0;
+      margin: 1.2em 0 0.5em 0;
+      page-break-after: avoid;
+    }
+
+    .capa {
+      height: 24cm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      text-transform: uppercase;
+      page-break-after: always;
+    }
+
+    .capa p {
+      margin: 0;
+      text-indent: 0;
+    }
+
+    .capa .instituicao {
+      font-weight: bold;
+      margin-bottom: 0.4em;
+    }
+
+    .capa .curso {
+      margin-bottom: 0.4em;
+    }
+
+    .capa .autor {
+      margin-top: 4cm;
+    }
+
+    .capa .titulo {
+      margin-top: auto;
+      margin-bottom: auto;
+      font-weight: bold;
+      font-size: 14pt;
+      line-height: 1.5;
+    }
+
+    .capa .local {
+      margin-top: auto;
+    }
+
+    .resumo-corpo,
+    .palavras-chave,
+    .sem-recuo {
+      text-indent: 0;
+    }
+
+    .palavras-chave {
+      margin-top: 1em;
+    }
+
+    .sumario {
+      page-break-before: always;
+      page-break-after: always;
+    }
+
+    .sumario h1 {
+      page-break-before: avoid;
+      text-align: center;
+    }
+
+    .sumario ol {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .sumario li {
+      display: flex;
+      align-items: baseline;
+      gap: 0.4em;
+      margin-bottom: 0.55em;
+      text-indent: 0;
+    }
+
+    .sumario .num {
+      min-width: 1.8em;
+    }
+
+    .sumario .txt {
+      white-space: nowrap;
+    }
+
+    .sumario .pontos {
+      flex: 1;
+      border-bottom: 1px dotted #000;
+      transform: translateY(-0.25em);
+    }
+
+    .sumario .sub {
+      padding-left: 1.6em;
+    }
+
+    .sumario .sub .num {
+      min-width: 2.6em;
+    }
+
+    figure {
+      margin: 1.4em 0;
+      text-indent: 0;
+      page-break-inside: avoid;
+    }
+
+    figcaption {
+      font-size: 10pt;
+      line-height: 1.2;
+      text-align: center;
+      text-indent: 0;
+      margin-bottom: 0.5em;
+    }
+
+    figcaption b {
+      font-weight: bold;
+    }
+
+    .fonte {
+      font-size: 10pt;
+      line-height: 1.2;
+      text-align: center;
+      text-indent: 0;
+      margin-top: 0.4em;
+    }
+
+    figure img {
+      display: block;
+      width: 100%;
+      max-height: 22cm;
+      object-fit: contain;
+      background: #fff;
+      border: 1px solid #999;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10pt;
+      line-height: 1.25;
+    }
+
+    th,
+    td {
+      border: 1px solid #000;
+      padding: 0.4em 0.5em;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      font-weight: bold;
+      background: #efefef;
+    }
+
+    code {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 10.5pt;
+    }
+
+    pre {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 9.5pt;
+      line-height: 1.25;
+      border: 1px solid #999;
+      padding: 0.7em 0.9em;
+      text-indent: 0;
+      text-align: left;
+      white-space: pre-wrap;
+      page-break-inside: avoid;
+    }
+
+    .diagrama {
+      width: 100%;
+      height: auto;
+    }
+
+    .referencias p {
+      text-indent: 0;
+      margin-bottom: 1em;
+      line-height: 1.2;
+      text-align: left;
+    }
   </style>
 </head>
+
 <body>
-  <main>
-    <h1>Arquitetura da triagem inteligente de chamados</h1>
 
-    <section>
-      <h2>Processo e problema</h2>
-      <p>O atendimento de suporte precisa receber solicitações, identificar o assunto e a urgência, encaminhar cada caso e preservar um histórico consultável. Quando essas etapas dependem de leitura e classificação manuais, o tempo de resposta varia, chamados urgentes podem se perder e critérios diferentes são aplicados a mensagens semelhantes.</p>
-      <p>A solução automatiza a triagem inicial sem substituir a decisão humana nos casos incertos. Cada envio é uma execução independente, portanto uma falha não impede o processamento do chamado seguinte. A automação também produz um protocolo e registra o resultado antes de avisar o time, quando a regra exigir.</p>
-    </section>
+  <section class="capa">
+    <p class="instituicao">Graduação Tecnológica em Inteligência Artificial e Automação Digital</p>
+    <p class="curso">Desenvolvimento de Aplicações e Automações com Low Code</p>
+    <p class="autor">João Henrique Benatti Coimbra</p>
 
-    <section>
-      <h2>Fluxo atual</h2>
-      <p>No processo atual, solicitações podem chegar por formulário, e-mail e outros canais. Uma pessoa precisa consolidar essas entradas, interpretar o texto, definir a prioridade, escolher o responsável e atualizar o histórico. A dispersão dificulta medir o volume e manter um critério uniforme.</p>
-      <p>A versão entregue automatiza o formulário, que é o canal reproduzível na demonstração. Os campos obrigatórios são validados antes da IA. Um chamado válido é classificado, gravado no Postgres da própria pilha e, conforme a prioridade, comunicado no Slack. Entradas incompletas são registradas sem consumir uma chamada ao modelo.</p>
-    </section>
+    <div class="titulo">
+      <p>Triagem inteligente de chamados de suporte</p>
+      <p style="font-weight: normal; font-size: 12pt; margin-top: 0.8em;">
+        Arquitetura de uma automação empresarial inteligente com n8n, Postgres, Redis, Gemini e Slack
+      </p>
+    </div>
 
-    <section>
-      <h2>Arquitetura</h2>
-      <p>O n8n centraliza a orquestração. O formulário inicia o workflow, a cadeia de linguagem retorna dados estruturados, regras determinísticas escolhem um único ramo, e o Postgres recebe uma inserção em <code>triage.tickets</code>. Prioridades alta e média acionam o Slack; baixa, revisão manual e entrada incompleta não geram aviso de equipe.</p>
-      <p>O desenho separa classificação probabilística de decisão operacional. A IA descreve o chamado em um contrato limitado, enquanto condições explícitas definem os status <code>Incomplete</code>, <code>Manual_Review</code>, <code>Urgent</code>, <code>Routed</code>, <code>Queued</code> e <code>Error</code>. Um workflow independente com Error Trigger cobre falhas que derrubam a execução principal.</p>
-    </section>
+    <p class="local">2026</p>
+  </section>
 
-    <section>
-      <h2>Sistemas e APIs</h2>
-      <table>
-        <thead>
-          <tr><th>Sistema</th><th>Responsabilidade</th><th>Limite relevante</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>n8n</td><td>Formulário, orquestração e tratamento dos ramos</td><td>Editor em <code>5678</code>, worker em <code>5679</code>, queue mode com offload manual</td></tr>
-          <tr><td>Google Gemini</td><td>Classificação estruturada com <code>gemini-2.5-flash</code></td><td>Faixa gratuita usada na construção e nos testes</td></tr>
-          <tr><td>Postgres</td><td>Banco interno do n8n e persistência dos tickets em <code>triage.tickets</code></td><td>Mesmo serviço do compose, separado por schema</td></tr>
-          <tr><td>Slack</td><td>Alerta interno com mensagem que nomeia a equipe responsável</td><td>Nó nativo do n8n, credencial <code>Slack account</code> com bot token somente no cofre e um canal privado definido por <code>SLACK_CHANNEL</code></td></tr>
-        </tbody>
-      </table>
-      <p>O compose reúne editor, worker, Postgres com imagem <code>ankane/pgvector</code> e Redis na rede <code>unifecaf-ticket-triage</code>. Todos os serviços usam <code>restart: always</code>. As pastas locais <code>n8n-data</code>, <code>postgres-data</code> e <code>redis-data</code> preservam o estado entre subidas da pilha.</p>
-    </section>
+  <section>
+    <h1 style="page-break-before: avoid; text-align: center;">Resumo</h1>
 
-    <section>
-      <h2>Função da IA</h2>
-      <p>A IA classifica categoria, prioridade e sentimento, identifica o time responsável, resume o caso, sugere uma resposta e informa a confiança. O Basic LLM Chain usa um Structured Output Parser para rejeitar respostas fora do contrato. Os enums e as chaves permanecem em inglês; o resumo e a resposta sugerida são escritos em português.</p>
-      <p>A construção, os testes e o JSON entregue usam o Google Gemini Chat Model <code>gemini-2.5-flash</code>. Para gravar o vídeo, o autor poderá selecionar um modelo pago do Gemini no mesmo nó e credencial para reduzir o risco de HTTP 429. A cadeia, o prompt, o parser e as regras permanecem iguais. A IA não envia mensagens nem escolhe ferramentas, o que reduz variabilidade e custo.</p>
-    </section>
+    <p class="resumo-corpo">
+      Este trabalho descreve a arquitetura de uma automação empresarial
+      inteligente voltada à triagem inicial de chamados de suporte. A solução
+      utiliza n8n em queue mode para orquestração, formulário nativo para entrada,
+      Postgres como armazenamento operacional no schema <code>triage</code>, Redis
+      como fila, Google Gemini para classificação estruturada e Slack para alertas
+      internos. O fluxo valida dados obrigatórios antes de chamar o modelo,
+      registra cada solicitação na tabela <code>triage.tickets</code>, aplica
+      regras determinísticas para status e encaminhamento e mantém um workflow
+      separado para tratamento de falhas. A Inteligência Artificial atua em escopo
+      delimitado: classifica categoria, prioridade, sentimento, equipe
+      responsável, resumo e resposta sugerida, sempre em contrato JSON fixo. O
+      documento apresenta o problema empresarial, o processo atual, a solução
+      proposta, a função da IA, a persistência dos dados, os critérios de erro e
+      as decisões de stack adotadas para uma demonstração acadêmica reprodutível.
+    </p>
 
-    <section>
-      <h2>Erros e exceções</h2>
-      <p>Baixa confiança ou categoria <code>other</code> leva o chamado a revisão manual sem alerta de equipe. Falha do modelo, limite HTTP 429 ou JSON inválido gera <code>Error</code> e preenche <code>Error_Detail</code>. Uma falha do Slack ocorre depois da gravação, por isso o registro permanece disponível.</p>
-      <p>Falhas do Postgres ou qualquer erro que interrompa a execução acionam o workflow <code>error-handler</code>, que informa no Slack o workflow, o id da execução e a mensagem de erro. Essa separação evita que a observabilidade dependa do mesmo caminho que falhou.</p>
-    </section>
+    <p class="palavras-chave">
+      <b>Palavras-chave:</b> automação; low-code; triagem de chamados; n8n;
+      Postgres; inteligência artificial.
+    </p>
+  </section>
 
-    <section>
-      <h2>Credenciais e dados</h2>
-      <p>As credenciais ficam no cofre do n8n. O repositório contém apenas nomes de variáveis vazias e referências às credenciais. <code>N8N_ENCRYPTION_KEY</code> permanece no <code>.env</code> porque editor e worker precisam compartilhar a mesma chave para descriptografar credenciais, enquanto owner, Gemini, Slack e Postgres são configurados diretamente no editor após a primeira tela em <code>http://localhost:5678</code>.</p>
-      <p>Os dados também são minimizados por destino. O e-mail fica somente no Postgres. O prompt recebe nome, assunto e mensagem, sem e-mail. O Slack recebe protocolo, prioridade, time, resumo e o id da execução, sem e-mail e sem a mensagem integral. A sugestão <code>draft_reply</code> fica em <code>triage.tickets</code> e não é enviada automaticamente ao solicitante.</p>
-    </section>
-  </main>
+  <section class="sumario">
+    <h1>Sumário</h1>
+    <ol>
+      <li><span class="num">1</span><span class="txt">INTRODUÇÃO</span><span class="pontos"></span><span>4</span></li>
+      <li><span class="num">2</span><span class="txt">PROCESSO E PROBLEMA</span><span
+          class="pontos"></span><span>5</span></li>
+      <li><span class="num">3</span><span class="txt">FLUXO ATUAL</span><span class="pontos"></span><span>6</span></li>
+      <li class="sub"><span class="num">3.1</span><span class="txt">Situação atual (AS-IS)</span><span
+          class="pontos"></span><span>6</span></li>
+      <li class="sub"><span class="num">3.2</span><span class="txt">Oportunidades de automação</span><span
+          class="pontos"></span><span>6</span></li>
+      <li><span class="num">4</span><span class="txt">ARQUITETURA</span><span class="pontos"></span><span>7</span></li>
+      <li class="sub"><span class="num">4.1</span><span class="txt">Visão geral da solução</span><span
+          class="pontos"></span><span>7</span></li>
+      <li class="sub"><span class="num">4.2</span><span class="txt">Fluxo técnico do workflow</span><span
+          class="pontos"></span><span>8</span></li>
+      <li><span class="num">5</span><span class="txt">SISTEMAS E APIS</span><span class="pontos"></span><span>10</span>
+      </li>
+      <li class="sub"><span class="num">5.1</span><span class="txt">Topologia local</span><span
+          class="pontos"></span><span>10</span></li>
+      <li class="sub"><span class="num">5.2</span><span class="txt">Persistência dos tickets</span><span
+          class="pontos"></span><span>11</span></li>
+      <li><span class="num">6</span><span class="txt">FUNÇÃO DA IA</span><span class="pontos"></span><span>12</span>
+      </li>
+      <li class="sub"><span class="num">6.1</span><span class="txt">Contrato de saída</span><span
+          class="pontos"></span><span>12</span></li>
+      <li class="sub"><span class="num">6.2</span><span class="txt">Limites da Inteligência Artificial</span><span
+          class="pontos"></span><span>13</span></li>
+      <li class="sub"><span class="num">6.3</span><span class="txt">Instrução do modelo</span><span class="pontos"></span><span>14</span></li>
+      <li class="sub"><span class="num">6.4</span><span class="txt">Amostragem por etapa</span><span class="pontos"></span><span>14</span></li>
+      <li><span class="num">7</span><span class="txt">REGRAS DE ROTEAMENTO E STATUS</span><span
+          class="pontos"></span><span>14</span></li>
+      <li><span class="num">8</span><span class="txt">ERROS E EXCEÇÕES</span><span class="pontos"></span><span>15</span>
+      </li>
+      <li><span class="num">9</span><span class="txt">CREDENCIAIS E DADOS</span><span
+          class="pontos"></span><span>16</span></li>
+      <li><span class="num">10</span><span class="txt">DECISÕES DE STACK E CONSIDERAÇÕES FINAIS</span><span
+          class="pontos"></span><span>17</span></li>
+      <li><span class="num"></span><span class="txt">REFERÊNCIAS</span><span class="pontos"></span><span>18</span></li>
+    </ol>
+  </section>
+
+  <h1>1 Introdução</h1>
+
+  <p>
+    A triagem inicial de chamados é um ponto sensível em operações de suporte
+    porque define o tempo de resposta, a percepção de urgência e o encaminhamento
+    correto do caso. Quando a leitura, a classificação e o registro dependem de
+    pessoas copiando dados entre ferramentas, aumentam o retrabalho, a
+    inconsistência de critérios e o risco de um chamado urgente permanecer sem
+    visibilidade imediata.
+  </p>
+
+  <p>
+    O projeto acadêmico desenvolvido para este módulo propõe uma automação
+    empresarial inteligente de triagem de chamados baseada em n8n, com entrada por
+    formulário, classificação por modelo generativo, persistência em Postgres e
+    alertas no Slack. A implementação foi desenhada para execução local com Docker
+    e para demonstração em ambiente reproduzível, mantendo separadas a parte
+    probabilística da IA e as decisões determinísticas de negócio.
+  </p>
+
+  <p>
+    Este documento descreve o problema empresarial, o fluxo atual, a arquitetura
+    proposta, a função da Inteligência Artificial, a persistência em
+    <code>triage.tickets</code>, o tratamento de falhas e as escolhas técnicas que
+    sustentam a entrega prática.
+  </p>
+
+  <h1>2 Processo e problema</h1>
+
+  <p>
+    O processo escolhido é a abertura e a triagem inicial de chamados de suporte.
+    A situação típica envolve mensagens sobre acesso, cobrança, pedidos, problemas
+    técnicos ou solicitações vagas. Sem automação, alguém precisa ler o texto,
+    avaliar urgência, identificar a equipe adequada, registrar o histórico e então
+    avisar o time correspondente. Esse percurso consome tempo operacional e produz
+    resultados desiguais quando cada pessoa interpreta o texto com critérios
+    próprios.
+  </p>
+
+  <p>
+    Para a disciplina, esse cenário é adequado porque exige múltiplas integrações,
+    processamento de linguagem natural com contrato controlado, persistência de
+    dados, roteamento por regras e tratamento explícito de exceções. A automação
+    também evidencia onde a IA agrega valor e onde o controle precisa permanecer em
+    regras de negócio e em armazenamento auditável.
+  </p>
+
+  <h1>3 Fluxo atual</h1>
+
+  <h2>3.1 Situação atual (AS-IS)</h2>
+
+  <p>
+    No processo manual, o solicitante envia uma mensagem e a equipe de suporte
+    interpreta o conteúdo caso a caso. A leitura do texto, a definição de
+    prioridade e a escolha do responsável ocorrem sem um contrato comum de saída.
+    O histórico costuma ficar espalhado entre interface de entrada, mensagens
+    internas e registros informais, o que dificulta auditoria e comparação entre
+    ocorrências semelhantes.
+  </p>
+
+  <h2>3.2 Oportunidades de automação</h2>
+
+  <p>
+    A automação permite validar campos obrigatórios antes de consumir a IA,
+    padronizar a classificação em um JSON fixo, registrar todos os resultados em
+    base relacional e avisar o time interno somente quando a regra exigir. Ela
+    também reduz a dependência de memória operacional, pois cada execução gera um
+    protocolo e um status final entre <code>Incomplete</code>,
+    <code>Manual_Review</code>, <code>Urgent</code>, <code>Routed</code>,
+    <code>Queued</code> e <code>Error</code>.
+  </p>
+
+  <figure>
+    <figcaption><b>Quadro 1</b> - Etapas do processo e melhorias propostas</figcaption>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:32%">Etapa</th>
+          <th>Melhoria proposta</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Entrada</td>
+          <td>Formulário nativo do n8n em <code>/form/ticket</code></td>
+        </tr>
+        <tr>
+          <td>Validação</td>
+          <td>Checagem de campos obrigatórios antes da IA</td>
+        </tr>
+        <tr>
+          <td>Classificação</td>
+          <td>Três etapas Gemini: sentimento, categoria e chain com parser</td>
+        </tr>
+        <tr>
+          <td>Persistência</td>
+          <td>Inserção imediata em <code>triage.tickets</code></td>
+        </tr>
+        <tr>
+          <td>Encaminhamento</td>
+          <td>Roteamento por prioridade e confiança</td>
+        </tr>
+        <tr>
+          <td>Alerta interno</td>
+          <td>Slack apenas para casos urgentes e roteados</td>
+        </tr>
+        <tr>
+          <td>Falhas</td>
+          <td>Registro de erro e workflow separado de observabilidade</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="fonte">Fonte: elaborado pelo autor (2026).</p>
+  </figure>
+
+  <figure>
+    <figcaption><b>Figura 1</b> - Formulário público de abertura de chamado</figcaption>
+    <img src="images/print-form.png" alt="Formulário público de abertura de chamado">
+    <p class="fonte">Fonte: elaborado pelo autor (2026).</p>
+  </figure>
+
+  <h1>4 Arquitetura</h1>
+
+  <h2>4.1 Visão geral da solução</h2>
+
+  <p>
+    A arquitetura centraliza a orquestração no n8n Community executado localmente
+    em Docker. O editor fica em <code>http://localhost:5678</code> e o worker, em
+    <code>5679</code>, consumindo a fila em queue mode. O formulário nativo inicia
+    uma execução. Com a entrada completa, três chamadas ao Google Gemini Chat
+    Model <code>gemini-2.5-flash</code> correm em paralelo: <code>Sentiment
+    Analysis</code>, <code>Text Classifier</code> e a Basic LLM Chain com
+    Structured Output Parser. As regras determinísticas definem um único caminho
+    de persistência na tabela <code>triage.tickets</code>.
+  </p>
+
+  <p>
+    O desenho adotado preserva um ponto importante: a IA descreve o chamado, mas
+    não decide sozinha o comportamento operacional fora do contrato. Cada campo
+    tem uma etapa só. O status final e o disparo de Slack vêm de regras do
+    workflow. Esse recorte reduz deriva de comportamento e simplifica a auditoria.
+  </p>
+
+  <figure>
+    <figcaption><b>Quadro 2</b> - Componentes da solução</figcaption>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:22%">Camada</th>
+          <th style="width:26%">Tecnologia</th>
+          <th>Papel</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Entrada</td>
+          <td>Form Trigger do n8n</td>
+          <td>Receber nome, e-mail, assunto e mensagem</td>
+        </tr>
+        <tr>
+          <td>Orquestração</td>
+          <td>n8n em queue mode</td>
+          <td>Executar o fluxo e os desvios condicionais</td>
+        </tr>
+        <tr>
+          <td>Fila</td>
+          <td>Redis</td>
+          <td>Distribuir execuções entre editor e worker</td>
+        </tr>
+        <tr>
+          <td>Persistência</td>
+          <td>Postgres</td>
+          <td>Guardar tickets em <code>triage.tickets</code></td>
+        </tr>
+        <tr>
+          <td>Inteligência</td>
+          <td>Gemini</td>
+          <td>Classificação estruturada do chamado</td>
+        </tr>
+        <tr>
+          <td>Comunicação interna</td>
+          <td>Slack</td>
+          <td>Alertar urgentes e casos roteados</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="fonte">Fonte: elaborado pelo autor (2026).</p>
+  </figure>
+
+  <figure>
+    <figcaption><b>Figura 2</b> - Fluxo entre os sistemas da triagem</figcaption>
+    <svg class="diagrama" viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg" font-family="Arial, sans-serif">
+      <defs>
+        <marker id="seta" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#000" />
+        </marker>
+      </defs>
+
+      <rect x="20" y="20" width="130" height="48" fill="none" stroke="#000" />
+      <text x="85" y="40" font-size="11" text-anchor="middle">Solicitante</text>
+      <text x="85" y="56" font-size="9" text-anchor="middle">envia chamado</text>
+
+      <rect x="190" y="20" width="140" height="48" fill="none" stroke="#000" />
+      <text x="260" y="40" font-size="11" text-anchor="middle">Form Trigger</text>
+      <text x="260" y="56" font-size="9" text-anchor="middle">/form/ticket</text>
+
+      <rect x="370" y="20" width="130" height="48" fill="none" stroke="#000" />
+      <text x="435" y="40" font-size="11" text-anchor="middle">n8n</text>
+      <text x="435" y="56" font-size="9" text-anchor="middle">queue mode</text>
+
+      <rect x="540" y="20" width="160" height="48" fill="none" stroke="#000" />
+      <text x="620" y="40" font-size="11" text-anchor="middle">Gemini</text>
+      <text x="620" y="56" font-size="9" text-anchor="middle">três chamadas paralelas</text>
+
+      <rect x="110" y="140" width="150" height="48" fill="none" stroke="#000" />
+      <text x="185" y="160" font-size="11" text-anchor="middle">Postgres</text>
+      <text x="185" y="176" font-size="9" text-anchor="middle">triage.tickets</text>
+
+      <rect x="300" y="140" width="140" height="48" fill="none" stroke="#000" />
+      <text x="370" y="160" font-size="11" text-anchor="middle">Redis</text>
+      <text x="370" y="176" font-size="9" text-anchor="middle">fila do worker</text>
+
+      <rect x="480" y="140" width="180" height="48" fill="none" stroke="#000" />
+      <text x="570" y="160" font-size="11" text-anchor="middle">Slack</text>
+      <text x="570" y="176" font-size="9" text-anchor="middle">alerta urgente ou roteado</text>
+
+      <rect x="220" y="250" width="280" height="48" fill="none" stroke="#000" />
+      <text x="360" y="270" font-size="11" text-anchor="middle">error-handler</text>
+      <text x="360" y="286" font-size="9" text-anchor="middle">alerta falhas que interrompem a execução</text>
+
+      <line x1="150" y1="44" x2="188" y2="44" stroke="#000" marker-end="url(#seta)" />
+      <line x1="330" y1="44" x2="368" y2="44" stroke="#000" marker-end="url(#seta)" />
+      <line x1="500" y1="44" x2="538" y2="44" stroke="#000" marker-end="url(#seta)" />
+      <line x1="435" y1="68" x2="185" y2="138" stroke="#000" marker-end="url(#seta)" />
+      <line x1="435" y1="68" x2="370" y2="138" stroke="#000" marker-end="url(#seta)" />
+      <line x1="435" y1="68" x2="570" y2="138" stroke="#000" marker-end="url(#seta)" />
+      <line x1="435" y1="68" x2="360" y2="248" stroke="#000" marker-end="url(#seta)" />
+      <text x="455" y="108" font-size="8.5">regras de status</text>
+    </svg>
+    <p class="fonte">Fonte: elaborado pelo autor (2026).</p>
+  </figure>
+
+  <figure>
+    <figcaption><b>Figura 3</b> - Workflow principal de triagem no n8n</figcaption>
+    <img src="images/print-n8n-workflow.png" alt="Workflow principal de triagem no n8n">
+    <p class="fonte">Fonte: elaborado pelo autor (2026).</p>
+  </figure>
+
+  <h2>4.2 Fluxo técnico do workflow</h2>
+
+  <p>
+    A execução começa no formulário. Em seguida, um nó de normalização monta o
+    protocolo no formato <code>SUP-&lt;execution_id&gt;</code> e consolida os
+    campos recebidos. O primeiro desvio valida se nome, e-mail, assunto e mensagem
+    foram preenchidos. Quando há ausência, o workflow registra o ticket como
+    <code>Incomplete</code> e devolve uma resposta de correção sem chamar a IA.
+  </p>
+
+  <p>
+    Se os dados estiverem completos, o fluxo dispara as três etapas. O
+    <code>Text Classifier</code> informa <code>category</code> e
+    <code>classification.confidence</code>. Confiança abaixo de <code>0.6</code>
+    ou categoria <code>other</code> segue para <code>Manual_Review</code>, sem
+    Slack. As demais passam para o roteamento por <code>priority</code>, campo
+    que só a Basic LLM Chain produz: alta gera <code>Urgent</code> e alerta
+    imediato no Slack; média gera <code>Routed</code> e o alerta nomeia
+    <code>responsible_team</code>; baixa gera <code>Queued</code> e apenas
+    gravação no banco. A força do sentimento não substitui essa confiança.
+  </p>
+
+  <figure>
+    <figcaption><b>Figura 4</b> - Execução 14, que gravou SUP-14 como Urgent. O editor lista a execução como Waiting</figcaption>
+    <img src="images/print-n8n-execucao.png" alt="Execução real do workflow no n8n">
+    <p class="fonte">Fonte: elaborado pelo autor (2026).</p>
+  </figure>
+
+  <h1>5 Sistemas e APIs</h1>
+
+  <h2>5.1 Topologia local</h2>
+
+  <p>
+    O ambiente local foi desenhado para ser reproduzível pelo professor. O editor
+    do n8n sobe em <code>5678</code> e o worker em <code>5679</code>, ambos com
+    <code>OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS=true</code>. A fila é sustentada
+    por Redis, e o banco relacional usa a imagem <code>ankane/pgvector</code>,
+    alinhada ao stack trabalhado em aula. Todos os serviços usam
+    <code>restart: always</code> e compartilham a rede
+    <code>unifecaf-ticket-triage</code>.
+  </p>
+
+  <figure>
+    <figcaption><b>Quadro 3</b> - Serviços da pilha local</figcaption>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:24%">Serviço</th>
+          <th style="width:22%">Porta</th>
+          <th>Papel</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>n8n</td>
+          <td>5678</td>
+          <td>Editor e publicação do formulário</td>
+        </tr>
+        <tr>
+          <td>n8n-worker</td>
+          <td>5679</td>
+          <td>Consumo da fila em queue mode</td>
+        </tr>
+        <tr>
+          <td>postgres</td>
+          <td>5432</td>
+          <td>Banco interno do n8n e tickets</td>
+        </tr>
+        <tr>
+          <td>redis</td>
+          <td>6379</td>
+          <td>Fila do queue mode</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="fonte">Fonte: elaborado pelo autor (2026).</p>
+  </figure>
+
+  <h2>5.2 Persistência dos tickets</h2>
+
+  <p>
+    Os tickets são gravados no schema <code>triage</code>, tabela
+    <code>tickets</code>, no mesmo serviço Postgres que o n8n utiliza para seus
+    próprios dados internos, mas em estrutura separada. A tabela armazena
+    protocolo, id de execução, identificação do solicitante, texto original,
+    campos produzidos pela IA, status final e eventual detalhe de erro. Views
+    auxiliares agrupam urgentes, revisão manual, fila e erros.
+  </p>
+
+  <p>
+    Uma versão inicial do projeto considerou Airtable como armazenamento
+    operacional, mas a entrega final substituiu essa alternativa por Postgres para
+    manter a persistência dentro da própria pilha Docker, sem depender de um
+    serviço SaaS externo para o estado atual do sistema.
+  </p>
+
+  <figure>
+    <figcaption><b>Quadro 4</b> - Campos principais de <code>triage.tickets</code></figcaption>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:30%">Campo</th>
+          <th>Conteúdo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>protocol, execution_id</td>
+          <td>Rastreio da execução e identificador exibido ao solicitante</td>
+        </tr>
+        <tr>
+          <td>name, email, subject, message</td>
+          <td>Dados originais de entrada</td>
+        </tr>
+        <tr>
+          <td>category, priority, sentiment</td>
+          <td>Classificação estruturada da IA</td>
+        </tr>
+        <tr>
+          <td>summary, responsible_team, draft_reply</td>
+          <td>Resumo, equipe responsável e resposta sugerida</td>
+        </tr>
+        <tr>
+          <td>confidence</td>
+          <td>Confiança da categoria, vinda do Text Classifier, de 0 a 1</td>
+        </tr>
+        <tr>
+          <td>status, error_detail</td>
+          <td>Resultado final e detalhe de falha</td>
+        </tr>
+        <tr>
+          <td>created_at</td>
+          <td>Data e hora do registro</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="fonte">Fonte: elaborado pelo autor (2026).</p>
+  </figure>
+
+  <figure>
+    <figcaption><b>Figura 5</b> - Registro persistido no Postgres</figcaption>
+    <img src="images/print-postgres-ticket.png" alt="Registro persistido no Postgres">
+    <p class="fonte">Fonte: elaborado pelo autor (2026).</p>
+  </figure>
+
+  <h1>6 Função da IA</h1>
+
+  <h2>6.1 Contrato de saída</h2>
+
+  <p>
+    A função da IA é preencher um contrato fechado. O registro em
+    <code>triage.tickets</code> junta as três saídas. Os nomes de campos e os
+    enums permanecem em inglês. <code>summary</code> e <code>draft_reply</code>
+    saem em português. O e-mail do solicitante não entra em nenhuma chamada.
+  </p>
+
+  <pre>{
+  "category": "billing",
+  "priority": "high",
+  "sentiment": "negative",
+  "summary": "Cliente relata cobrança duplicada e tom irritado.",
+  "responsible_team": "billing",
+  "draft_reply": "Olá! Recebemos o seu chamado e já encaminhamos para o time financeiro.",
+  "confidence": 0.93
+}</pre>
+
+  <figure>
+    <figcaption><b>Quadro 5</b> - Dono de cada campo do contrato</figcaption>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:34%">Campo</th>
+          <th>Etapa que o produz</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>sentiment</td>
+          <td><code>Sentiment Analysis</code>, normalizado para <code>positive</code>, <code>neutral</code> ou <code>negative</code></td>
+        </tr>
+        <tr>
+          <td>category, confidence</td>
+          <td><code>Text Classifier</code>. A confiança de roteamento é <code>classification.confidence</code></td>
+        </tr>
+        <tr>
+          <td>priority, summary, responsible_team, draft_reply</td>
+          <td>Basic LLM Chain com Structured Output Parser. O parser não aceita <code>category</code> nem <code>sentiment</code></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="fonte">Fonte: elaborado pelo autor (2026).</p>
+  </figure>
+
+  <h2>6.2 Limites da Inteligência Artificial</h2>
+
+  <p>
+    As três etapas usam o Google Gemini Chat Model <code>gemini-2.5-flash</code>,
+    credencial <code>Gemini account</code>, cada uma com o próprio subnó. Nenhuma
+    delas escolhe ferramenta, grava no banco ou envia Slack. O <code>IF</code> de
+    confiança e o <code>Switch</code> de prioridade continuam determinísticos.
+    Falha de qualquer etapa grava <code>Error</code> e <code>error_detail</code>
+    e não entra no <code>IF</code> de confiança.
+  </p>
+
+  <p>
+    Três alternativas foram examinadas e ficaram de fora. Uma única Basic LLM
+    Chain devolveria o JSON inteiro e misturaria rótulo, confiança e prosa na
+    mesma chamada. O cluster AI Agent, com modelo, memória e ferramentas, também
+    não cabe: o envio é um formulário, não um chat, então a memória não tem turno
+    anterior; as ferramentas só repetiriam Postgres e Slack, que já são nós
+    fixos, e abririam outro ciclo do Gemini. O Information Extractor não cabe
+    porque não sobra campo do contrato sem dono. A força do sentimento, quando o
+    nó a devolve, não substitui <code>classification.confidence</code>.
+  </p>
+
+  <h2>6.3 Instrução do modelo</h2>
+
+  <p>
+    <code>Sentiment Analysis</code> e <code>Text Classifier</code> mantêm a
+    instrução de sistema embutida no nó. O workflow não envia
+    <code>systemPromptTemplate</code>. No sentimento, essa instrução padrão pede
+    a análise do texto e a classificação nas categorias do nó, que permanecem
+    <code>Positive</code>, <code>Neutral</code> e <code>Negative</code>. O texto
+    de entrada é assunto mais mensagem. No classificador, a instrução embutida
+    recebe as categorias configuradas no nó: <code>access</code>,
+    <code>billing</code>, <code>order</code> e <code>technical</code>, com
+    fallback <code>other</code>.
+  </p>
+
+  <p>
+    A Basic LLM Chain não usa prompt de AI Agent. A instrução abaixo é a da
+    chain, a mesma registrada em <code>configs/triage-prompt.md</code>. No nó
+    <code>Classify</code>, nome, assunto e mensagem entram pelas expressões do
+    item. O e-mail fica de fora.
+  </p>
+
+  <pre>You are a support triage assistant. Return only JSON that matches the schema.
+Read the ticket below. Do not send the requester email to the model. The email stays in Postgres.
+
+Name: {{name}}
+Subject: {{subject}}
+Message: {{message}}
+
+Choose priority from high, medium, low.
+Choose responsible_team from access, billing, sales, support.
+
+Write summary and draft_reply in Brazilian Portuguese.
+Map access-related issues to responsible_team access, billing issues to billing, order questions to sales, and technical issues to support.
+Use high when payment is blocked or the requester is angry.
+Use medium for a concrete question.
+Use low for praise or a minor suggestion.</pre>
+
+  <h2>6.4 Amostragem por etapa</h2>
+
+  <p>
+    O esquema do nó Google Gemini Chat Model na versão 2.45.7 do n8n aceita
+    <code>temperature</code>, <code>topP</code>, <code>topK</code> e
+    <code>maxOutputTokens</code>. A temperatura <code>0</code> é válida. Não há
+    penalidade de frequência nem de presença nesse nó. Uma temperatura única foi
+    descartada: rótulos que roteiam o chamado precisam ser estáveis, e o resumo
+    com a resposta pedem um pouco de variação. As três temperaturas ficaram em
+    0.1 no sentimento, 0 na categoria e 0.4 na chain.
+  </p>
+
+  <figure>
+    <figcaption><b>Quadro 6</b> - Amostragem de cada subnó Gemini</figcaption>
+    <table>
+      <thead>
+        <tr>
+          <th>Subnó</th>
+          <th>temperature</th>
+          <th>topP</th>
+          <th>topK</th>
+          <th>maxOutputTokens</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Gemini Chat Model Sentiment</td>
+          <td>0.1</td>
+          <td>0.8</td>
+          <td>20</td>
+          <td>256</td>
+        </tr>
+        <tr>
+          <td>Gemini Chat Model Classifier</td>
+          <td>0</td>
+          <td>0.8</td>
+          <td>10</td>
+          <td>256</td>
+        </tr>
+        <tr>
+          <td>Gemini Chat Model Classify</td>
+          <td>0.4</td>
+          <td>0.9</td>
+          <td>40</td>
+          <td>1024</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="fonte">Fonte: elaborado pelo autor (2026).</p>
+  </figure>
+
+  <h1>7 Regras de roteamento e status</h1>
+
+  <p>
+    O workflow traduz a saída do modelo em decisões simples e auditáveis. Dados
+    ausentes geram <code>Incomplete</code>. Saída válida com confiança abaixo de
+    <code>0.6</code> ou categoria <code>other</code> gera
+    <code>Manual_Review</code>. Chamados de prioridade alta geram
+    <code>Urgent</code> com alerta no Slack. Prioridade média gera
+    <code>Routed</code> e prioridade baixa gera <code>Queued</code>, sem alerta.
+  </p>
+
+  <figure>
+    <figcaption><b>Quadro 7</b> - Relação entre condição e status final</figcaption>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:34%">Condição</th>
+          <th style="width:24%">Status</th>
+          <th>Efeito</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Mensagem incompleta</td>
+          <td>Incomplete</td>
+          <td>Registra e pede correção no formulário</td>
+        </tr>
+        <tr>
+          <td>Confiança &lt; 0.6</td>
+          <td>Manual_Review</td>
+          <td>Registra sem alertar time</td>
+        </tr>
+        <tr>
+          <td>Categoria other</td>
+          <td>Manual_Review</td>
+          <td>Registra sem alertar time</td>
+        </tr>
+        <tr>
+          <td>Prioridade high</td>
+          <td>Urgent</td>
+          <td>Registra e envia alerta urgente ao Slack</td>
+        </tr>
+        <tr>
+          <td>Prioridade medium</td>
+          <td>Routed</td>
+          <td>Registra e envia alerta ao time</td>
+        </tr>
+        <tr>
+          <td>Prioridade low</td>
+          <td>Queued</td>
+          <td>Registra sem notificação</td>
+        </tr>
+        <tr>
+          <td>Falha de classificação</td>
+          <td>Error</td>
+          <td>Registra detalhe técnico da falha</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="fonte">Fonte: elaborado pelo autor (2026).</p>
+  </figure>
+
+  <figure>
+    <figcaption><b>Figura 6</b> - Alerta urgente de SUP-14 no Slack</figcaption>
+    <img src="images/print-slack-urgent.png" alt="Alerta urgente de SUP-14 no Slack">
+    <p class="fonte">Fonte: elaborado pelo autor (2026).</p>
+  </figure>
+
+  <h1>8 Erros e exceções</h1>
+
+  <p>
+    O tratamento de falhas foi dividido em dois níveis. O primeiro nível cobre
+    falhas esperadas no nó de classificação, como chave inválida, resposta fora do
+    contrato ou indisponibilidade do modelo. Nesses casos, o fluxo principal não
+    interrompe a experiência do formulário: grava <code>Error</code> em
+    <code>triage.tickets</code>, preenche <code>error_detail</code> e devolve uma
+    conclusão ao usuário.
+  </p>
+
+  <p>
+    O segundo nível cobre erros que derrubam a execução, como indisponibilidade de
+    Postgres ou falha estrutural em outro nó. Para isso, existe um workflow
+    separado chamado <code>error-handler</code>, acionado por Error Trigger. Assim,
+    a observabilidade não depende do mesmo caminho que falhou. Em cenários reais de
+    demonstração, também é necessário respeitar o comportamento do provedor Gemini:
+    se a API devolver HTTP 429, a conduta adequada é interromper a repetição do
+    teste e aguardar nova janela de cota. Na verificação com os tetos de token
+    desta entrega, SUP-10 e SUP-12 gravaram <code>Error</code> porque a saída de
+    <code>Sentiment Analysis</code> parou em <code>MAX_TOKENS</code> e o parser
+    daquele nó rejeitou o JSON incompleto. SUP-11 gravou <code>Error</code>
+    porque o <code>Text Classifier</code> também parou em <code>MAX_TOKENS</code>
+    e a saída não coube no formato da categoria. O schema da Basic LLM Chain não
+    pede <code>category</code> nem <code>sentiment</code>. SUP-13 recebeu a recusa
+    de excesso de requisições. SUP-14 completou como <code>Urgent</code>, com
+    <code>billing</code>, <code>high</code>, <code>negative</code> e
+    <code>confidence</code> 1. Depois que a cota voltou, um chamado completo com
+    chave inválida gravou SUP-15 como <code>Error</code>, com
+    <code>error_detail</code> <code>Bad request - please check your parameters</code>.
+    A chave foi restaurada e a consulta ao modelo respondeu HTTP 200. O editor
+    lista a execução 15 como <code>Waiting</code>, no mesmo estado em que ficam
+    as execuções do formulário.
+  </p>
+
+  <figure>
+    <figcaption><b>Figura 7</b> - Execução 15, rota Error da chave Gemini inválida</figcaption>
+    <img src="images/print-erro.png" alt="Execução 15 do ticket-triage, com a rota Error da chave inválida">
+    <p class="fonte">Fonte: elaborado pelo autor (2026).</p>
+  </figure>
+
+  <h1>9 Credenciais e dados</h1>
+
+  <p>
+    As credenciais sensíveis não são versionadas no repositório. O editor e o
+    worker compartilham o cofre do n8n por meio da mesma
+    <code>N8N_ENCRYPTION_KEY</code>, definida no arquivo <code>.env</code>. Essa
+    chave permite que ambos descriptografem as credenciais criadas na interface sem
+    que a pasta do editor precise ser montada também no worker.
+  </p>
+
+  <p>
+    As credenciais operacionais do projeto são <code>Gemini account</code>,
+    <code>Postgres account</code> e <code>Slack account</code>. O bot do Slack
+    permanece em canal privado definido por <code>SLACK_CHANNEL</code>. O dado de
+    e-mail fica somente em Postgres. A Basic LLM Chain recebe nome, assunto e
+    mensagem. <code>Sentiment Analysis</code> e <code>Text Classifier</code>
+    recebem assunto e mensagem. O Slack recebe apenas protocolo, prioridade,
+    equipe responsável, resumo e id da execução. Essa minimização reduz exposição
+    desnecessária de dados pessoais.
+  </p>
+
+  <h1>10 Decisões de stack e considerações finais</h1>
+
+  <p>
+    O n8n foi mantido como orquestrador por aderência ao low-code exigido pela
+    disciplina e pela facilidade de reprodução local. O queue mode com Redis e
+    worker separado reforça a demonstração de uma topologia mais próxima de uso
+    operacional do que um único processo. O Postgres foi preferido como armazenamento
+    atual dos tickets por permanecer dentro da pilha local e oferecer schema
+    relacional explícito. O Slack foi escolhido para o aviso interno porque já faz
+    parte do fluxo de comunicação de equipes e possui nó nativo no n8n.
+  </p>
+
+  <p>
+    A solução entregue mostra uma automação de escopo controlado: três etapas de
+    IA com donos distintos, amostragem diferente em cada subnó Gemini, registro
+    auditável e tratamento objetivo de exceções. O percurso dessas escolhas está
+    em <code>docs/decisoes-stack.md</code>.
+  </p>
+
+  <h1>Referências</h1>
+
+  <div class="referencias">
+    <p>
+      BRASIL. <b>Lei nº 13.709, de 14 de agosto de 2018</b>. Lei Geral de Proteção
+      de Dados Pessoais (LGPD). Brasília, DF: Presidência da República, 2018.
+      Disponível em: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm.
+      Acesso em: 30 nov. 2026.
+    </p>
+
+    <p>
+      GOOGLE. <b>Gemini API documentation</b>. 2026. Disponível em:
+      https://ai.google.dev/. Acesso em: 30 nov. 2026.
+    </p>
+
+    <p>
+      N8N. <b>n8n Documentation</b>. 2026. Disponível em: https://docs.n8n.io/.
+      Acesso em: 30 nov. 2026.
+    </p>
+
+    <p>
+      POSTGRESQL GLOBAL DEVELOPMENT GROUP. <b>PostgreSQL Documentation</b>. 2026.
+      Disponível em: https://www.postgresql.org/docs/. Acesso em: 30 nov. 2026.
+    </p>
+
+    <p>
+      SLACK. <b>Slack API documentation</b>. 2026. Disponível em:
+      https://api.slack.com/. Acesso em: 30 nov. 2026.
+    </p>
+
+    <p>
+      UNIFECAF. <b>Trabalho: AI Operations - Construindo uma Automação Empresarial
+        Inteligente com Low-Code e Agentes de IA</b>. Disciplina Desenvolvimento de
+      Aplicações e Automações com Low Code, 2026.
+    </p>
+  </div>
+
 </body>
+
 </html>

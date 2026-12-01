@@ -7,3 +7,9 @@ n8n_data/
 postgres-data/
 redis-data/
 .slack-token-result.tmp
+docs/pdf-check-*.png
+docs/pdf-preview-*.png
+docs/pdf-preview-fig-*.png
+docs/.numerado.pdf
+docs/.limpo.pdf
+docs/.passagem.txt

@@ -18,7 +18,9 @@ sequenceDiagram
     actor Solicitante
     participant Form as Formulário n8n
     participant N8N as n8n
-    participant AI as Gemini
+    participant Sent as Sentiment Analysis
+    participant Cat as Text Classifier
+    participant Chain as Basic LLM Chain
     participant DB as Postgres
     participant Chat as Slack
 
@@ -27,11 +29,15 @@ sequenceDiagram
     alt Dados incompletos
         N8N->>DB: Registra Incomplete
     else Dados completos
-        N8N->>AI: Envia nome, assunto e mensagem
-        AI-->>N8N: Devolve a classificação estruturada
+        N8N->>Sent: subject e message
+        Sent-->>N8N: sentiment
+        N8N->>Cat: subject e message
+        Cat-->>N8N: category e confidence
+        N8N->>Chain: name, subject e message
+        Chain-->>N8N: priority, summary, team e draft_reply
         N8N->>DB: Registra o chamado e o status
-        opt Prioridade alta ou média
-            N8N->>Chat: Avisa o canal responsável
+        opt Prioridade high ou medium
+            N8N->>Chat: Avisa o canal
         end
     end
     N8N-->>Solicitante: Mostra protocolo e status
@@ -75,7 +81,7 @@ Todos os serviços usam `restart: always`. O editor monta `./n8n-data:/home/node
 
 Os tickets ficam no schema `triage`, tabela `tickets`, no mesmo serviço Postgres do compose. O banco do editor do n8n continua sendo esse mesmo Postgres, separado dos tickets pelo schema dedicado.
 
-A parte acadêmica está em [docs/parte-teorica.html](docs/parte-teorica.html).
+O raciocínio das escolhas está em [docs/decisoes-stack.md](docs/decisoes-stack.md) e em [docs/parte-teorica.html](docs/parte-teorica.html). O README fica no como rodar.
 
 ## Testes
 
@@ -90,13 +96,13 @@ A parte acadêmica está em [docs/parte-teorica.html](docs/parte-teorica.html).
 
 Um agradecimento sem pedido, como "Só passando para agradecer o atendimento de ontem.", recebe `category` `other` e vai para `Manual_Review`, porque a regra de revisão manual vale para toda categoria `other`.
 
-A credencial inválida é um erro tratado pelo nó Classify. Uma falha que interrompe a execução, como o Postgres indisponível, aciona o `error-handler`, que publica no Slack o nome do workflow, o id da execução e a mensagem de erro.
+Uma falha em qualquer das três etapas de IA grava `Error` e `error_detail` e não entra no IF de confiança. Uma falha que interrompe a execução, como o Postgres indisponível, aciona o `error-handler`, que publica no Slack o nome do workflow, o id da execução e a mensagem de erro.
 
-Os testes e o JSON versionado usam a faixa gratuita do `gemini-2.5-flash`. Antes de gravar o vídeo, o autor poderá trocar apenas o modelo por uma opção paga do Gemini para reduzir o risco de HTTP 429, mantendo o mesmo nó, a mesma credencial, a cadeia, o prompt e o parser.
+Os testes e o JSON versionado usam a faixa gratuita do `gemini-2.5-flash`. Na passagem SUP-9 a SUP-14: mensagem só com espaços gravou `Incomplete` (SUP-9); o agradecimento SUP-10 e a sugestão SUP-12 gravaram `Error` porque a saída de `Sentiment Analysis` parou em `MAX_TOKENS` no teto de 256 e o parser daquele nó rejeitou o JSON incompleto; o segundo agradecimento, SUP-11, gravou `Error` com `Model output doesn't fit required format`, porque o `Text Classifier` também parou em `MAX_TOKENS`; o pedido de status SUP-13 recebeu HTTP 429; a cobrança bloqueada SUP-14 gravou `Urgent` com `billing`, `high`, `negative` e `confidence` 1. `Manual_Review` e `Queued` não se repetiram nessa passagem. O schema da Basic LLM Chain já pedia só `priority`, `summary`, `responsible_team` e `draft_reply`; `category` e `sentiment` continuam vindo dos nós de classe. Depois que a cota voltou, um chamado completo com chave Gemini inválida gravou SUP-15 como `Error`, com `error_detail` `Bad request - please check your parameters`. A chave do `.env` foi restaurada e a consulta ao modelo respondeu HTTP 200. Antes de gravar o vídeo, o autor poderá trocar apenas o modelo por uma opção paga do Gemini para reduzir o risco de HTTP 429, mantendo o mesmo nó, a mesma credencial, a cadeia, o prompt e o parser.
 
 ## Evidências
 
-Capturas atuais da pilha local com persistência em `triage.tickets`. Quando uma tela não pôde ser aberta com segurança nesta sessão, a imagem registra o bloqueio em vez de simular a evidência.
+O formulário, o canvas de `ticket-triage`, a execução 14 e o registro `SUP-14` em `triage.tickets` permanecem nas imagens abaixo. `print-erro.png` é a execução 15, a rota `Error` da chave inválida; o editor lista essa execução como `Waiting`, e o detalhe gravado em `triage.tickets` é `Bad request - please check your parameters`. A imagem do Slack é o alerta urgente de `SUP-14`.
 
 | Evidência | Arquivo |
 |---|---|
@@ -104,8 +110,8 @@ Capturas atuais da pilha local com persistência em `triage.tickets`. Quando uma
 | Canvas do workflow `ticket-triage` | [print-n8n-workflow.png](docs/images/print-n8n-workflow.png) |
 | Execuções reais no n8n | [print-n8n-execucao.png](docs/images/print-n8n-execucao.png) |
 | Registro urgente no Postgres (`triage.tickets`) | [print-postgres-ticket.png](docs/images/print-postgres-ticket.png) |
-| Situação da captura do alerta `URGENT` no Slack | [print-slack-urgent.png](docs/images/print-slack-urgent.png) |
-| Workflow `error-handler` publicado | [print-erro.png](docs/images/print-erro.png) |
+| Alerta urgente de `SUP-14` no Slack | [print-slack-urgent.png](docs/images/print-slack-urgent.png) |
+| Execução 15, rota `Error` | [print-erro.png](docs/images/print-erro.png) |
 
 ![Formulário](docs/images/print-form.png)
 
@@ -115,8 +121,8 @@ Capturas atuais da pilha local com persistência em `triage.tickets`. Quando uma
 
 ![Registro urgente no Postgres](docs/images/print-postgres-ticket.png)
 
-![Situação da captura do Slack](docs/images/print-slack-urgent.png)
+![Alerta urgente de SUP-14 no Slack](docs/images/print-slack-urgent.png)
 
-![Workflow de erro publicado](docs/images/print-erro.png)
+![Execução 15 da rota Error](docs/images/print-erro.png)
 
 A parte teórica em PDF está em [docs/Arquitetura-Triagem-Chamados.pdf](docs/Arquitetura-Triagem-Chamados.pdf).

@@ -244,7 +244,7 @@
     },
     {
       "id": "node-gemini-chat",
-      "name": "Gemini Chat Model",
+      "name": "Gemini Chat Model Classify",
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.2,
       "position": [
@@ -253,7 +253,12 @@
       ],
       "parameters": {
         "modelName": "models/gemini-2.5-flash",
-        "options": {}
+        "options": {
+          "temperature": 0.4,
+          "topP": 0.9,
+          "topK": 40,
+          "maxOutputTokens": 1024
+        }
       },
       "credentials": {
         "googlePalmApi": {
@@ -807,7 +812,12 @@
       ],
       "parameters": {
         "modelName": "models/gemini-2.5-flash",
-        "options": {}
+        "options": {
+          "temperature": 0.1,
+          "topP": 0.8,
+          "topK": 20,
+          "maxOutputTokens": 256
+        }
       },
       "credentials": {
         "googlePalmApi": {
@@ -865,7 +875,12 @@
       ],
       "parameters": {
         "modelName": "models/gemini-2.5-flash",
-        "options": {}
+        "options": {
+          "temperature": 0,
+          "topP": 0.8,
+          "topK": 10,
+          "maxOutputTokens": 256
+        }
       },
       "credentials": {
         "googlePalmApi": {
@@ -1086,7 +1101,7 @@
         ]
       ]
     },
-    "Gemini Chat Model": {
+    "Gemini Chat Model Classify": {
       "ai_languageModel": [
         [
           {
